@@ -1,0 +1,43 @@
+{
+  "extends": ["next/core-web-vitals", "plugin:@typescript-eslint/recommended", "plugin:prettier/recommended"],
+  "plugins": ["eslint-plugin-no-inline-styles", "@typescript-eslint", "prettier"],
+  "rules": {
+    "prettier/prettier": "error",
+    "react/react-in-jsx-scope": "off",
+    "camelcase": "off",
+    "spaced-comment": "error",
+    "no-duplicate-imports": "error",
+    "no-unused-labels": "error",
+    "no-inline-styles/no-inline-styles": "error",
+    "react/display-name": "off",
+    "react-hooks/exhaustive-deps": [
+      "warn",
+      {
+        "additionalHooks": "(useMemo|useCallback|useEffect)"
+      }
+    ],
+    "@typescript-eslint/no-var-requires": "off", // Disables errors for require() imports
+    "@typescript-eslint/no-require-imports": "off", // Disables errors for require() imports
+    "@typescript-eslint/no-explicit-any": "off", // Disables errors for using the `any` type
+    "@typescript-eslint/consistent-type-definitions": "off", // Disables errors for requiring `interface` instead of `type`
+    "no-prototype-builtins": "off", // Disables errors for using built in methods like Object.hasOwnProperty() instead of needing Object.prototype.hasOwnProperty.call()
+    "@typescript-eslint/consistent-indexed-object-style": "off", // Disables errors for using [key: string]: any rather than Record<string, any>
+    "@typescript-eslint/array-type": "off", // Disables errors for using type Array<T> instead of T[]
+    "@typescript-eslint/no-non-null-assertion": "off", // Disables errors for assertion such as process.env.ENV!
+    "@typescript-eslint/no-inferrable-types": "off", // Disabled errors for setting type instead of letting typescript infer (ie. const str: string = ""; vs const str = "";)
+    "@typescript-eslint/ban-ts-comment": [
+      // Disable errors for using ts comments like @ts-nocheck without a description on certain ones
+      "warn",
+      {
+        "ts-ignore": "allow-with-description",
+        "ts-nocheck": "allow-with-description",
+        "ts-check": false, // allow `@ts-check`
+        "ts-expect-error": "allow-with-description"
+      }
+    ],
+    "@typescript-eslint/prefer-for-of": "off", // Disables errors for using for loop instead of for of loop
+    "@typescript-eslint/no-unused-expressions": "off", // Disables errors for inline expression calls (ie. !isDev && (await callMethod()))
+    "no-empty-object-type": "off",
+    "@typescript-eslint/no-empty-object-type": "off" // Disables errors for empty type declarations (such as {})
+  }
+}

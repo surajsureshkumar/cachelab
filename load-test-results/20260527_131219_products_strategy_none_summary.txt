@@ -1,0 +1,43 @@
+======================================
+CacheLab Load Test
+URL:      http://localhost:3000/products?strategy=none
+Duration: 30s per concurrency level
+Auth:     none (public route)
+======================================
+
+>> Concurrency: 3 users | Duration: 30s
+Requests per second:    95.72 [#/sec] (mean)
+Time per request:       31.340 [ms] (mean)
+Time per request:       10.447 [ms] (mean, across all concurrent requests)
+  50%     25
+  90%     48
+  99%    102
+Complete requests:      2872
+Failed requests:        0
+Non-2xx responses:      2872
+
+>> Concurrency: 5 users | Duration: 30s
+Requests per second:    102.81 [#/sec] (mean)
+Time per request:       48.634 [ms] (mean)
+Time per request:       9.727 [ms] (mean, across all concurrent requests)
+  50%     43
+  90%     75
+  99%    149
+Complete requests:      3086
+Failed requests:        0
+Non-2xx responses:      3086
+
+>> Concurrency: 10 users | Duration: 30s
+Requests per second:    124.68 [#/sec] (mean)
+Time per request:       80.203 [ms] (mean)
+Time per request:       8.020 [ms] (mean, across all concurrent requests)
+  50%     73
+  90%    126
+  99%    216
+Complete requests:      3741
+Failed requests:        0
+Non-2xx responses:      3741
+
+======================================
+Results saved to: load-test-results/
+Summary:          load-test-results/20260527_131219_products_strategy_none_summary.txt

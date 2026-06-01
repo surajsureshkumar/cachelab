@@ -1,0 +1,45 @@
+This is ApacheBench, Version 2.3 <$Revision: 1913912 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking localhost (be patient)
+Finished 74 requests
+
+
+Server Software:        
+Server Hostname:        localhost
+Server Port:            3000
+
+Document Path:          /products?strategy=react-cache
+Document Length:        84776 bytes
+
+Concurrency Level:      3
+Time taken for tests:   30.992 seconds
+Complete requests:      74
+Failed requests:        73
+   (Connect: 0, Receive: 0, Length: 73, Exceptions: 0)
+Keep-Alive requests:    0
+Total transferred:      8858142 bytes
+HTML transferred:       8807602 bytes
+Requests per second:    2.39 [#/sec] (mean)
+Time per request:       1256.422 [ms] (mean)
+Time per request:       418.807 [ms] (mean, across all concurrent requests)
+Transfer rate:          279.12 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.0      0       0
+Processing:  1072 1220 147.1   1199    2011
+Waiting:       43  146 147.2    114     948
+Total:       1072 1220 147.1   1199    2011
+
+Percentage of the requests served within a certain time (ms)
+  50%   1199
+  66%   1211
+  75%   1232
+  80%   1270
+  90%   1292
+  95%   1386
+  98%   1936
+  99%   2011
+ 100%   2011 (longest request)

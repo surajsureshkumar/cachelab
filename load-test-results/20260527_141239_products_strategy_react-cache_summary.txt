@@ -1,0 +1,40 @@
+======================================
+CacheLab Load Test
+URL:      http://localhost:3000/products?strategy=react-cache
+Duration: 30s per concurrency level
+Auth:     none (public route)
+======================================
+
+>> Concurrency: 3 users | Duration: 30s
+Requests per second:    2.39 [#/sec] (mean)
+Time per request:       1256.422 [ms] (mean)
+Time per request:       418.807 [ms] (mean, across all concurrent requests)
+  50%   1199
+  90%   1292
+  99%   2011
+Complete requests:      74
+Failed requests:        73
+
+>> Concurrency: 5 users | Duration: 30s
+Requests per second:    3.66 [#/sec] (mean)
+Time per request:       1364.986 [ms] (mean)
+Time per request:       272.997 [ms] (mean, across all concurrent requests)
+  50%   1297
+  90%   1383
+  99%   1434
+Complete requests:      111
+Failed requests:        96
+
+>> Concurrency: 10 users | Duration: 30s
+Requests per second:    6.76 [#/sec] (mean)
+Time per request:       1480.227 [ms] (mean)
+Time per request:       148.023 [ms] (mean, across all concurrent requests)
+  50%   1417
+  90%   1542
+  99%   1763
+Complete requests:      205
+Failed requests:        180
+
+======================================
+Results saved to: load-test-results/
+Summary:          load-test-results/20260527_141239_products_strategy_react-cache_summary.txt
