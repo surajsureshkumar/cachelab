@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { mutateLiveRow, mutateAdminStats, getLiveRow, getAdminStats } from "@/lib/db";
 
 
@@ -60,4 +60,6 @@ export async function simulateOrder(formData: FormData) {
 export async function resetFetchCounters() {
   const { resetCounters } = await import("@/lib/fetch-counter");
   resetCounters();
+  // Re-render so the zeroed counters show; cached entries are left alone.
+  refresh();
 }

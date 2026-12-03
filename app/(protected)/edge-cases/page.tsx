@@ -450,7 +450,7 @@ async function FeatureFlagsExperiment({ strategy }: Readonly<{ strategy: string 
         </form>
         <form action={toggleFlagAndRevalidate.bind(null, "showBetaBanner")}>
           <button type="submit" className="rounded border border-green-300 bg-green-50 px-3 py-1.5 text-xs text-green-700 hover:bg-green-100 hover:border-green-500 hover:text-green-900 active:scale-95 transition-all cursor-pointer">
-            Toggle + revalidateTag
+            Toggle + updateTag
           </button>
         </form>
         <form action={toggleFlag.bind(null, "enableNewPricing")}>
@@ -463,7 +463,7 @@ async function FeatureFlagsExperiment({ strategy }: Readonly<{ strategy: string 
       {strategy === "use-cache" && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded p-2">
           Under <strong>use cache</strong>: toggle a flag without revalidating, then reload - the cached panel still shows the old value.
-          Use &quot;Toggle + revalidateTag&quot; to force the cache to pick up the new flag.
+          Use &quot;Toggle + updateTag&quot; to force the cache to pick up the new flag.
         </p>
       )}
     </div>
@@ -880,7 +880,7 @@ async function EdgeCasesContent({
         title="Feature flags baked into cache at first render"
         risk="staleness"
         what="A cached function reads feature flags at cache time. Changing a flag afterward has no effect until the cache is invalidated."
-        learning="Environment variables and in-memory flags read inside 'use cache' are frozen at the time the cache entry is created. Always revalidateTag when a flag changes, or read flags outside the cache boundary."
+        learning="Environment variables and in-memory flags read inside 'use cache' are frozen at the time the cache entry is created. Always invalidate the tag (updateTag in a server action) when a flag changes, or read flags outside the cache boundary."
       >
         <Suspense fallback={<div className="h-24 animate-pulse bg-gray-100 rounded" />}>
           <FeatureFlagsExperiment strategy={strategy} />
