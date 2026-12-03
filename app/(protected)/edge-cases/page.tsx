@@ -58,9 +58,7 @@ function ExperimentCard({
             <p className="text-xs text-gray-500 mt-0.5">{what}</p>
           </div>
         </div>
-        <span className={`shrink-0 rounded border px-2 py-0.5 text-xs font-medium ${riskStyle}`}>
-          {riskLabel}
-        </span>
+        <span className={`shrink-0 rounded border px-2 py-0.5 text-xs font-medium ${riskStyle}`}>{riskLabel}</span>
       </div>
       <div className="px-5 py-4">{children}</div>
       <div className="border-t border-gray-100 bg-gray-50 px-5 py-3">
@@ -72,11 +70,7 @@ function ExperimentCard({
   );
 }
 
-function ResultRow({
-  label,
-  value,
-  highlight,
-}: Readonly<{ label: string; value: string; highlight?: "good" | "bad" | "neutral" }>) {
+function ResultRow({ label, value, highlight }: Readonly<{ label: string; value: string; highlight?: "good" | "bad" | "neutral" }>) {
   const color =
     highlight === "good"
       ? "text-green-700 bg-green-50 border-green-200"
@@ -120,15 +114,15 @@ async function DedupExperiment({ strategy }: Readonly<{ strategy: string }>) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
-        <Suspense><SiblingA strategy={strategy} /></Suspense>
-        <Suspense><SiblingB strategy={strategy} /></Suspense>
+        <Suspense>
+          <SiblingA strategy={strategy} />
+        </Suspense>
+        <Suspense>
+          <SiblingB strategy={strategy} />
+        </Suspense>
       </div>
       <div className="flex flex-col gap-1.5">
-        <ResultRow
-          label="getProducts() calls this render"
-          value={`${calls} call${calls !== 1 ? "s" : ""}`}
-          highlight={calls <= 1 ? "good" : "bad"}
-        />
+        <ResultRow label="getProducts() calls this render" value={`${calls} call${calls !== 1 ? "s" : ""}`} highlight={calls <= 1 ? "good" : "bad"} />
         <ResultRow
           label="Expected under this strategy"
           value={strategy === "react-cache" ? "1 (deduped)" : strategy === "use-cache" ? "0 (from cache)" : "2 (no dedup)"}
@@ -149,26 +143,17 @@ async function getBadlyCachedProducts() {
   return fetchProducts(); // category filter is never applied
 }
 
-async function SearchParamsExperiment({
-  strategy,
-  category,
-}: Readonly<{ strategy: string; category: string }>) {
+async function SearchParamsExperiment({ strategy, category }: Readonly<{ strategy: string; category: string }>) {
   const allProducts = PRODUCTS;
-  const filtered = allProducts.filter(
-    (p) => !category || p.category.toLowerCase() === category.toLowerCase(),
-  );
+  const filtered = allProducts.filter((p) => !category || p.category.toLowerCase() === category.toLowerCase());
 
   let cachedResult;
   if (strategy === "use-cache") {
     cachedResult = await getBadlyCachedProducts();
   } else {
     // no-cache and react-cache both fetch fresh - correctly filtering
-    cachedResult = strategy === "react-cache"
-      ? await ReactCacheStrategy.getProducts()
-      : await NoCache.getProducts();
-    cachedResult = category
-      ? cachedResult.filter((p) => p.category.toLowerCase() === category.toLowerCase())
-      : cachedResult;
+    cachedResult = strategy === "react-cache" ? await ReactCacheStrategy.getProducts() : await NoCache.getProducts();
+    cachedResult = category ? cachedResult.filter((p) => p.category.toLowerCase() === category.toLowerCase()) : cachedResult;
   }
 
   return (
@@ -176,21 +161,13 @@ async function SearchParamsExperiment({
       <p className="text-xs text-gray-500">
         Active filter: <strong>{category || "none"}</strong> - try{" "}
         {["Audio", "Peripherals", "Accessories"].map((c) => (
-          <a
-            key={c}
-            href={`?strategy=${strategy}&category=${c}`}
-            className="underline text-indigo-500 mr-1"
-          >
+          <a key={c} href={`?strategy=${strategy}&category=${c}`} className="underline text-indigo-500 mr-1">
             {c}
           </a>
         ))}
       </p>
       <div className="flex flex-col gap-1.5">
-        <ResultRow
-          label="Products returned"
-          value={`${cachedResult.length} products`}
-          highlight={strategy === "use-cache" && category ? "bad" : "good"}
-        />
+        <ResultRow label="Products returned" value={`${cachedResult.length} products`} highlight={strategy === "use-cache" && category ? "bad" : "good"} />
         <ResultRow
           label="Correctly filtered?"
           value={
@@ -203,8 +180,8 @@ async function SearchParamsExperiment({
       </div>
       {strategy === "use-cache" && category && (
         <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded p-2">
-          The cached function doesn&apos;t accept <code>category</code> as a parameter, so it&apos;s not
-          part of the cache key. All category filters return the same cached list.
+          The cached function doesn&apos;t accept <code>category</code> as a parameter, so it&apos;s not part of the cache key. All category filters return the same cached
+          list.
         </p>
       )}
     </div>
@@ -227,11 +204,7 @@ async function getBrokenCachedProfile() {
   };
 }
 
-async function UserLeakExperiment({
-  userId,
-  displayName,
-  strategy,
-}: Readonly<{ userId: string; displayName: string; strategy: string }>) {
+async function UserLeakExperiment({ userId, displayName, strategy }: Readonly<{ userId: string; displayName: string; strategy: string }>) {
   const broken = await getBrokenCachedProfile();
   const correct =
     strategy === "react-cache"
@@ -245,9 +218,18 @@ async function UserLeakExperiment({
       <div className="rounded-lg border border-red-200 bg-red-50 p-3">
         <p className="text-xs font-semibold text-red-700 mb-2">Broken - no user boundary</p>
         <div className="space-y-1 text-xs">
-          <div className="flex justify-between"><span className="text-red-400">Name</span><span className="text-red-700 font-medium">{broken.displayName}</span></div>
-          <div className="flex justify-between"><span className="text-red-400">Plan</span><span className="text-red-700 font-medium">{broken.plan}</span></div>
-          <div className="flex justify-between"><span className="text-red-400">Purchases</span><span className="text-red-700 font-medium">{broken.purchaseCount}</span></div>
+          <div className="flex justify-between">
+            <span className="text-red-400">Name</span>
+            <span className="text-red-700 font-medium">{broken.displayName}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-red-400">Plan</span>
+            <span className="text-red-700 font-medium">{broken.plan}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-red-400">Purchases</span>
+            <span className="text-red-700 font-medium">{broken.purchaseCount}</span>
+          </div>
         </div>
         <p className="text-xs text-red-500 mt-2">{broken.note}</p>
       </div>
@@ -255,9 +237,18 @@ async function UserLeakExperiment({
       <div className="rounded-lg border border-green-200 bg-green-50 p-3">
         <p className="text-xs font-semibold text-green-700 mb-2">Correct - userId in cache key</p>
         <div className="space-y-1 text-xs">
-          <div className="flex justify-between"><span className="text-green-500">Name</span><span className="text-green-700 font-medium">{correct.displayName}</span></div>
-          <div className="flex justify-between"><span className="text-green-500">Plan</span><span className="text-green-700 font-medium">{correct.plan}</span></div>
-          <div className="flex justify-between"><span className="text-green-500">Purchases</span><span className="text-green-700 font-medium">{correct.purchaseCount}</span></div>
+          <div className="flex justify-between">
+            <span className="text-green-500">Name</span>
+            <span className="text-green-700 font-medium">{correct.displayName}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-green-500">Plan</span>
+            <span className="text-green-700 font-medium">{correct.plan}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-green-500">Purchases</span>
+            <span className="text-green-700 font-medium">{correct.purchaseCount}</span>
+          </div>
         </div>
         <p className="text-xs text-green-500 mt-2">✓ Scoped to your userId - safe</p>
       </div>
@@ -283,9 +274,7 @@ async function CookiesInCacheExperiment() {
         <ResultRow label="cookies() in server component (safe)" value={`theme = ${theme}`} highlight="good" />
         <ResultRow label="cookies() inside use cache" value="throws at runtime" highlight="bad" />
       </div>
-      <pre className="rounded bg-red-50 border border-red-100 p-3 text-xs text-red-700 whitespace-pre-wrap overflow-auto">
-        {errorMessage}
-      </pre>
+      <pre className="rounded bg-red-50 border border-red-100 p-3 text-xs text-red-700 whitespace-pre-wrap overflow-auto">{errorMessage}</pre>
       <div className="rounded bg-gray-50 border border-gray-100 p-3 text-xs text-gray-600">
         <p className="font-semibold mb-1">Code that throws:</p>
         <pre className="font-mono">{`async function getCachedData() {\n  "use cache";\n  const cookieStore = await cookies(); // throws\n  return cookieStore.get("theme")?.value;\n}`}</pre>
@@ -313,9 +302,7 @@ async function HeadersInCacheExperiment() {
         <ResultRow label="headers() in server component (safe)" value={`UA: ${userAgent}…`} highlight="good" />
         <ResultRow label="headers() inside use cache" value="throws at runtime" highlight="bad" />
       </div>
-      <pre className="rounded bg-red-50 border border-red-100 p-3 text-xs text-red-700 whitespace-pre-wrap overflow-auto">
-        {errorMessage}
-      </pre>
+      <pre className="rounded bg-red-50 border border-red-100 p-3 text-xs text-red-700 whitespace-pre-wrap overflow-auto">{errorMessage}</pre>
       <div className="rounded bg-gray-50 border border-gray-100 p-3 text-xs text-gray-600">
         <p className="font-semibold mb-1">Code that throws:</p>
         <pre className="font-mono">{`async function getCachedData() {\n  "use cache";\n  const headerStore = await headers(); // throws\n  return headerStore.get("user-agent");\n}`}</pre>
@@ -355,22 +342,24 @@ async function StalenessExperiment({ strategy }: Readonly<{ strategy: string }>)
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <p className="text-gray-400 mb-0.5">Cached value</p>
-              <p className="font-mono">${cached?.price.toFixed(2)} / {cached?.inventory} stock</p>
+              <p className="font-mono">
+                ${cached?.price.toFixed(2)} / {cached?.inventory} stock
+              </p>
             </div>
             <div>
               <p className="text-gray-400 mb-0.5">Real DB value</p>
-              <p className="font-mono">${real?.price.toFixed(2)} / {real?.inventory} stock</p>
+              <p className="font-mono">
+                ${real?.price.toFixed(2)} / {real?.inventory} stock
+              </p>
             </div>
           </div>
         </div>
       ))}
-      {strategy !== "use-cache" && (
-        <p className="text-xs text-green-600">✓ No staleness - data is fetched fresh each render.</p>
-      )}
+      {strategy !== "use-cache" && <p className="text-xs text-green-600">✓ No staleness - data is fetched fresh each render.</p>}
       {strategy === "use-cache" && (
         <p className="text-xs text-amber-600">
-          Under use cache with &quot;seconds&quot; profile, values revalidate every ~1 second but can serve stale data up to 30s.
-          Go to Admin and mutate a price without revalidating to make staleness obvious.
+          Under use cache with the &quot;hours&quot; profile, these values are cached for up to an hour, while the real price drifts every ~10s. Go to Admin and mutate a price
+          without revalidating to make staleness obvious.
         </p>
       )}
     </div>
@@ -444,17 +433,26 @@ async function FeatureFlagsExperiment({ strategy }: Readonly<{ strategy: string 
 
       <div className="flex flex-wrap gap-2">
         <form action={toggleFlag.bind(null, "showBetaBanner")}>
-          <button type="submit" className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer">
+          <button
+            type="submit"
+            className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer"
+          >
             Toggle showBetaBanner (no revalidate)
           </button>
         </form>
         <form action={toggleFlagAndRevalidate.bind(null, "showBetaBanner")}>
-          <button type="submit" className="rounded border border-green-300 bg-green-50 px-3 py-1.5 text-xs text-green-700 hover:bg-green-100 hover:border-green-500 hover:text-green-900 active:scale-95 transition-all cursor-pointer">
+          <button
+            type="submit"
+            className="rounded border border-green-300 bg-green-50 px-3 py-1.5 text-xs text-green-700 hover:bg-green-100 hover:border-green-500 hover:text-green-900 active:scale-95 transition-all cursor-pointer"
+          >
             Toggle + updateTag
           </button>
         </form>
         <form action={toggleFlag.bind(null, "enableNewPricing")}>
-          <button type="submit" className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer">
+          <button
+            type="submit"
+            className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer"
+          >
             Toggle enableNewPricing (no revalidate)
           </button>
         </form>
@@ -462,8 +460,8 @@ async function FeatureFlagsExperiment({ strategy }: Readonly<{ strategy: string 
 
       {strategy === "use-cache" && (
         <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded p-2">
-          Under <strong>use cache</strong>: toggle a flag without revalidating, then reload - the cached panel still shows the old value.
-          Use &quot;Toggle + updateTag&quot; to force the cache to pick up the new flag.
+          Under <strong>use cache</strong>: toggle a flag without revalidating, then reload - the cached panel still shows the old value. Use &quot;Toggle + updateTag&quot; to
+          force the cache to pick up the new flag.
         </p>
       )}
     </div>
@@ -482,9 +480,7 @@ async function getBrokenRoleContent() {
   return { role: "org:admin", content: "Admin-only content (Alice's role, cached for everyone)" };
 }
 
-async function RoleExperiment({
-  orgRole,
-}: Readonly<{ orgRole: string | null }>) {
+async function RoleExperiment({ orgRole }: Readonly<{ orgRole: string | null }>) {
   const broken = await getBrokenRoleContent();
   const currentRole = orgRole ?? "no org role";
 
@@ -525,20 +521,15 @@ async function RoleExperiment({
             </div>
             <div className="flex justify-between">
               <span className="text-green-500">Content shown</span>
-              <span className="text-green-700 font-medium">
-                {currentRole === "org:admin" ? "admin content" : "member content"}
-              </span>
+              <span className="text-green-700 font-medium">{currentRole === "org:admin" ? "admin content" : "member content"}</span>
             </div>
           </div>
-          <p className="text-xs text-green-600 mt-2">
-            Role is resolved per-request via auth() - not baked into cache.
-          </p>
+          <p className="text-xs text-green-600 mt-2">Role is resolved per-request via auth() - not baked into cache.</p>
         </div>
       </div>
 
       <p className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded p-2">
-        <strong>Safe pattern:</strong> Call <code>auth()</code> outside any cached function.
-        Pass the resolved role as a parameter if the cached content needs to vary by role,
+        <strong>Safe pattern:</strong> Call <code>auth()</code> outside any cached function. Pass the resolved role as a parameter if the cached content needs to vary by role,
         or keep role-gated logic entirely outside the cache boundary.
       </p>
     </div>
@@ -548,50 +539,28 @@ async function RoleExperiment({
 // ─── Edge Case 9: Sign out and cached pages ───────────────────────────────────
 // Shows that middleware (proxy.ts) protects routes regardless of cache state.
 
-async function SignOutExperiment({
-  userId,
-}: Readonly<{ userId: string | null }>) {
+async function SignOutExperiment({ userId }: Readonly<{ userId: string | null }>) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1.5">
-        <ResultRow
-          label="Current auth state"
-          value={userId ? "signed in" : "signed out"}
-          highlight={userId ? "good" : "neutral"}
-        />
-        <ResultRow
-          label="/dashboard access"
-          value="blocked by middleware before cache is checked"
-          highlight="good"
-        />
-        <ResultRow
-          label="/admin access"
-          value="blocked by middleware before cache is checked"
-          highlight="good"
-        />
-        <ResultRow
-          label="/products and /recommendation access"
-          value="blocked by middleware before cache is checked"
-          highlight="good"
-        />
+        <ResultRow label="Current auth state" value={userId ? "signed in" : "signed out"} highlight={userId ? "good" : "neutral"} />
+        <ResultRow label="/dashboard access" value="blocked by middleware before cache is checked" highlight="good" />
+        <ResultRow label="/admin access" value="blocked by middleware before cache is checked" highlight="good" />
+        <ResultRow label="/products and /recommendation access" value="blocked by middleware before cache is checked" highlight="good" />
       </div>
 
       <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-xs text-gray-600 space-y-2">
         <p>
-          <strong>How it works:</strong> <code>proxy.ts</code> (Next.js 16 middleware) runs before
-          any page rendering or cache lookup. Clerk validates the session token at the edge.
-          If the token is missing or expired, the request is redirected to sign-in immediately.
+          <strong>How it works:</strong> <code>proxy.ts</code> (Next.js 16 middleware) runs before any page rendering or cache lookup. Clerk validates the session token at the
+          edge. If the token is missing or expired, the request is redirected to sign-in immediately.
         </p>
         <p>
-          <strong>Cache cannot bypass auth.</strong> Even if <code>/dashboard</code> has a warm
-          cache entry, a signed-out user never reaches the cached content - the middleware
-          intercepts first.
+          <strong>Cache cannot bypass auth.</strong> Even if <code>/dashboard</code> has a warm cache entry, a signed-out user never reaches the cached content - the
+          middleware intercepts first.
         </p>
         <p>
-          <strong>To verify:</strong> Sign out, then manually navigate to{" "}
-          <code>/dashboard</code>, <code>/admin</code> or <code>/products</code>. You will be
-          redirected to sign-in. The cached product data is still warm on the server, but a
-          signed-out request never reaches it.
+          <strong>To verify:</strong> Sign out, then manually navigate to <code>/dashboard</code>, <code>/admin</code> or <code>/products</code>. You will be redirected to
+          sign-in. The cached product data is still warm on the server, but a signed-out request never reaches it.
         </p>
       </div>
     </div>
@@ -613,21 +582,13 @@ async function getCachedUserProduct(userId: string, productId: string) {
   return { userId, productId, score: Math.random() };
 }
 
-async function CacheLimitsExperiment({
-  userId,
-}: Readonly<{ userId: string | null }>) {
+async function CacheLimitsExperiment({ userId }: Readonly<{ userId: string | null }>) {
   const uniqueKeys = SIMULATED_USERS * SIMULATED_PRODUCTS;
   const entryBytes = 200; // rough estimate per cache entry (metadata + small payload)
   const totalMb = Math.round((uniqueKeys * entryBytes) / (1024 * 1024));
 
   // Actually cache a few entries to show the pattern is real
-  const demoEntries = userId
-    ? await Promise.all(
-        ["prod-1", "prod-2", "prod-3"].map((pid) =>
-          getCachedUserProduct(userId, pid),
-        ),
-      )
-    : [];
+  const demoEntries = userId ? await Promise.all(["prod-1", "prod-2", "prod-3"].map((pid) => getCachedUserProduct(userId, pid))) : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -648,13 +609,16 @@ async function CacheLimitsExperiment({
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2 text-xs text-amber-800">
         <p>
-          <strong>Memory estimate:</strong> {uniqueKeys.toLocaleString()} entries x ~{entryBytes}B each = ~{totalMb}MB just for this one cached function. Add more user-specific functions and it multiplies.
+          <strong>Memory estimate:</strong> {uniqueKeys.toLocaleString()} entries x ~{entryBytes}B each = ~{totalMb}MB just for this one cached function. Add more
+          user-specific functions and it multiplies.
         </p>
         <p>
-          <strong>Eviction risk:</strong> When the cache store is full, the runtime evicts older entries. A cold-start or cache pressure event causes all {uniqueKeys.toLocaleString()} entries to rebuild simultaneously, creating a thundering herd.
+          <strong>Eviction risk:</strong> When the cache store is full, the runtime evicts older entries. A cold-start or cache pressure event causes all{" "}
+          {uniqueKeys.toLocaleString()} entries to rebuild simultaneously, creating a thundering herd.
         </p>
         <p>
-          <strong>Invalidation cost:</strong> Revalidating user-product data requires one <code>revalidateTag</code> call per entry, or a global tag that wipes all {uniqueKeys.toLocaleString()} entries at once.
+          <strong>Invalidation cost:</strong> Revalidating user-product data requires one <code>revalidateTag</code> call per entry, or a global tag that wipes all{" "}
+          {uniqueKeys.toLocaleString()} entries at once.
         </p>
       </div>
 
@@ -664,7 +628,9 @@ async function CacheLimitsExperiment({
           <div className="flex flex-col gap-1.5">
             {demoEntries.map((e) => (
               <div key={e.productId} className="flex items-center justify-between rounded border border-gray-100 bg-white px-3 py-2 text-xs">
-                <span className="font-mono text-gray-400">user-product-{e.userId.slice(0, 8)}...-{e.productId}</span>
+                <span className="font-mono text-gray-400">
+                  user-product-{e.userId.slice(0, 8)}...-{e.productId}
+                </span>
                 <span className="text-gray-600">score: {e.score.toFixed(4)}</span>
                 <span className="rounded bg-green-50 border border-green-100 px-1.5 py-0.5 text-green-600">cached</span>
               </div>
@@ -675,7 +641,9 @@ async function CacheLimitsExperiment({
       )}
 
       <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-xs text-gray-600 space-y-1.5">
-        <p><strong>Safe alternatives:</strong></p>
+        <p>
+          <strong>Safe alternatives:</strong>
+        </p>
         <p>1. Cache only the shared product data globally, compute user-specific scores at request time.</p>
         <p>2. Store user preferences in a database, not the Next.js cache.</p>
         <p>3. If caching per-user is necessary, set very short lifetimes and keep payloads small.</p>
@@ -687,10 +655,7 @@ async function CacheLimitsExperiment({
 // ─── Edge Case 11: Switch users - verify no data leaks ───────────────────────
 // A guided step-by-step test to confirm user-specific data is isolated.
 
-async function SwitchUsersExperiment({
-  userId,
-  displayName,
-}: Readonly<{ userId: string | null; displayName: string }>) {
+async function SwitchUsersExperiment({ userId, displayName }: Readonly<{ userId: string | null; displayName: string }>) {
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3">
@@ -755,9 +720,7 @@ async function SwitchUsersExperiment({
             },
           ].map(({ step, label, detail, color, num }) => (
             <div key={step} className={`flex gap-3 rounded-lg border p-3 ${color}`}>
-              <div className={`shrink-0 h-5 w-5 rounded-full text-xs font-bold flex items-center justify-center mt-0.5 ${num}`}>
-                {step}
-              </div>
+              <div className={`shrink-0 h-5 w-5 rounded-full text-xs font-bold flex items-center justify-center mt-0.5 ${num}`}>{step}</div>
               <div>
                 <p className="text-xs font-medium text-gray-700">{label}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{detail}</p>
@@ -768,9 +731,16 @@ async function SwitchUsersExperiment({
       </div>
 
       <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-xs text-gray-600 space-y-1.5">
-        <p><strong>What you are verifying:</strong></p>
-        <p>Cached functions that include <code>userId</code> as a parameter generate a separate cache entry per user. User A's data is never returned to User B. The cache key includes the full userId, so even if timing aligns, there is no cross-contamination.</p>
-        <p>The broken pattern (Edge Case 3) shows what happens when <code>userId</code> is not in the cache key - the same entry is returned to everyone.</p>
+        <p>
+          <strong>What you are verifying:</strong>
+        </p>
+        <p>
+          Cached functions that include <code>userId</code> as a parameter generate a separate cache entry per user. User A data is never returned to User B. The cache key
+          includes the full userId, so even if timing aligns, there is no cross-contamination.
+        </p>
+        <p>
+          The broken pattern (Edge Case 3) shows what happens when <code>userId</code> is not in the cache key - the same entry is returned to everyone.
+        </p>
       </div>
     </div>
   );
@@ -778,23 +748,18 @@ async function SwitchUsersExperiment({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-async function EdgeCasesContent({
-  searchParams,
-}: Readonly<{ searchParams: SearchParams }>) {
+async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const { strategy = "none", category = "" } = await searchParams;
   const { userId, orgRole } = await auth();
   const clerkUser = await currentUser();
-  const displayName =
-    clerkUser?.firstName ?? clerkUser?.emailAddresses[0]?.emailAddress ?? "You";
+  const displayName = clerkUser?.firstName ?? clerkUser?.emailAddresses[0]?.emailAddress ?? "You";
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-indigo-600">Edge Cases</h1>
-          <p className="text-sm text-indigo-400 mt-1">
-            Deliberate experiments showing what breaks and why. Switch strategies to compare.
-          </p>
+          <p className="text-sm text-indigo-400 mt-1">Deliberate experiments showing what breaks and why. Switch strategies to compare.</p>
         </div>
         <StrategyTabs currentStrategy={strategy} />
       </div>
@@ -868,7 +833,7 @@ async function EdgeCasesContent({
         title="Live price and inventory staleness"
         risk="staleness"
         what="Volatile data (price drifts ±3% every 10s) compared against what the cache is actually serving."
-        learning="Under use cache with a 'seconds' profile, values can lag by up to 30s. The longer the cache lifetime, the larger the potential staleness gap. Go to Admin and mutate without revalidating to force the worst case."
+        learning="Under use cache with the 'hours' profile, live values can be up to an hour out of date, while the real price changes every ~10s. The longer the cache lifetime, the larger the potential staleness gap. Go to Admin and mutate without revalidating to force the worst case."
       >
         <Suspense fallback={<div className="h-24 animate-pulse bg-gray-100 rounded" />}>
           <StalenessExperiment strategy={strategy} />
@@ -938,9 +903,7 @@ async function EdgeCasesContent({
   );
 }
 
-export default function EdgeCasesPage({
-  searchParams,
-}: Readonly<{ searchParams: SearchParams }>) {
+export default function EdgeCasesPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   return (
     <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-gray-100" />}>
       <EdgeCasesContent searchParams={searchParams} />
