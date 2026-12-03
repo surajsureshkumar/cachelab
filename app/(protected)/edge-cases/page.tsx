@@ -3,12 +3,12 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { StrategyTabs } from "@/components/ui/StrategyTabs";
 import { PRODUCTS, getLiveRow, getOrCreateUserProfile } from "@/lib/db";
 import { getCounters } from "@/lib/fetch-counter";
-import { fetchProducts } from "@/lib/data";
 import { cookies, headers } from "next/headers";
 import { cacheLife, cacheTag } from "next/cache";
 import { getFeatureFlags } from "@/lib/feature-flags";
 import { getCurrentUser, setCurrentUser } from "@/lib/current-user";
-import { toggleFlag, toggleFlagAndRevalidate, clearBrokenProfileCache, clearBrokenRoleCache } from "./actions";
+import { getCurrentCategory, setCurrentCategory } from "@/lib/current-filter";
+import { toggleFlag, toggleFlagAndRevalidate, clearBrokenProfileCache, clearBrokenRoleCache, clearBrokenProductsCache } from "./actions";
 
 import * as NoCache from "@/lib/strategies/no-cache";
 import * as ReactCacheStrategy from "@/lib/strategies/react-cache";
@@ -134,57 +134,94 @@ async function DedupExperiment({ strategy }: Readonly<{ strategy: string }>) {
   );
 }
 
-// ─── Edge Case 2: Search params ignored by cache ──────────────────────────────
+// ─── Edge Case 2: Search param missing from the cache key ────────────────────
+// Both panels use "use cache" whatever strategy is selected; the difference is
+// how the category reaches the cached function.
 
-// BAD: cache key doesn't include category - all categories return same data
-async function getBadlyCachedProducts() {
+function productsInCategory(category: string) {
+  return PRODUCTS.filter((p) => !category || p.category.toLowerCase() === category.toLowerCase());
+}
+
+// BAD: reads the category from shared server state instead of taking it as an
+// argument. The cache key has no category in it, so the first category requested
+// is cached and returned for every URL until the entry is cleared or expires.
+async function getBrokenFilteredProducts() {
   "use cache";
   cacheLife("hours");
   cacheTag("edge-bad-products");
-  return fetchProducts(); // category filter is never applied
+  const category = getCurrentCategory(); // NOT an argument → not part of the cache key
+  return { cachedFor: category, products: productsInCategory(category), cachedAt: Date.now() };
+}
+
+// GOOD: category is an argument, so each category gets its own cache entry.
+async function getFilteredProducts(category: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("edge-products-by-category");
+  return { cachedFor: category, products: productsInCategory(category), cachedAt: Date.now() };
+}
+
+function formatTime(ts: number) {
+  return new Date(ts).toLocaleTimeString("en-GB");
 }
 
 async function SearchParamsExperiment({ strategy, category }: Readonly<{ strategy: string; category: string }>) {
-  const allProducts = PRODUCTS;
-  const filtered = allProducts.filter((p) => !category || p.category.toLowerCase() === category.toLowerCase());
-
-  let cachedResult;
-  if (strategy === "use-cache") {
-    cachedResult = await getBadlyCachedProducts();
-  } else {
-    // no-cache and react-cache both fetch fresh - correctly filtering
-    cachedResult = strategy === "react-cache" ? await ReactCacheStrategy.getProducts() : await NoCache.getProducts();
-    cachedResult = category ? cachedResult.filter((p) => p.category.toLowerCase() === category.toLowerCase()) : cachedResult;
-  }
+  const expected = productsInCategory(category);
+  const broken = await getBrokenFilteredProducts();
+  const correct = await getFilteredProducts(category);
+  const brokenIsRight = broken.cachedFor === category;
+  const label = (c: string) => c || "all";
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-xs text-gray-500">
-        Active filter: <strong>{category || "none"}</strong> - try{" "}
-        {["Audio", "Peripherals", "Accessories"].map((c) => (
-          <a key={c} href={`?strategy=${strategy}&category=${c}`} className="underline text-indigo-500 mr-1">
-            {c}
+        Active filter: <strong>{label(category)}</strong> ({expected.length} product{expected.length !== 1 ? "s" : ""}) - try{" "}
+        {["", "Audio", "Peripherals", "Accessories", "Video"].map((c) => (
+          <a key={c || "all"} href={c ? `?strategy=${strategy}&category=${c}` : `?strategy=${strategy}`} className="underline text-indigo-500 mr-1">
+            {label(c)}
           </a>
         ))}
       </p>
-      <div className="flex flex-col gap-1.5">
-        <ResultRow label="Products returned" value={`${cachedResult.length} products`} highlight={strategy === "use-cache" && category ? "bad" : "good"} />
-        <ResultRow
-          label="Correctly filtered?"
-          value={
-            strategy === "use-cache" && category
-              ? `No - use cache ignores the filter (got ${cachedResult.length}, expected ${filtered.length})`
-              : `Yes - ${filtered.length} product${filtered.length !== 1 ? "s" : ""} in ${category || "all categories"}`
-          }
-          highlight={strategy === "use-cache" && category ? "bad" : "good"}
-        />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className={`rounded-lg border p-3 ${brokenIsRight ? "border-gray-200 bg-gray-50" : "border-red-200 bg-red-50"}`}>
+          <p className="text-xs font-semibold text-red-700 mb-2">Broken - category read from shared state</p>
+          <div className="flex flex-col gap-1.5">
+            <ResultRow label="Cached for filter" value={label(broken.cachedFor)} highlight="neutral" />
+            <ResultRow label="Products returned" value={`${broken.products.length}`} highlight={brokenIsRight ? "good" : "bad"} />
+            <ResultRow
+              label="Correct for this URL?"
+              value={brokenIsRight ? "yes" : `no - expected ${expected.length} in ${label(category)}`}
+              highlight={brokenIsRight ? "good" : "bad"}
+            />
+            <ResultRow label="Entry created at" value={formatTime(broken.cachedAt)} highlight="neutral" />
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+          <p className="text-xs font-semibold text-green-700 mb-2">Correct - category passed as an argument</p>
+          <div className="flex flex-col gap-1.5">
+            <ResultRow label="Cached for filter" value={label(correct.cachedFor)} highlight="neutral" />
+            <ResultRow label="Products returned" value={`${correct.products.length}`} highlight="good" />
+            <ResultRow label="Correct for this URL?" value="yes" highlight="good" />
+            <ResultRow label="Entry created at" value={formatTime(correct.cachedAt)} highlight="neutral" />
+          </div>
+        </div>
       </div>
-      {strategy === "use-cache" && category && (
-        <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded p-2">
-          The cached function doesn&apos;t accept <code>category</code> as a parameter, so it&apos;s not part of the cache key. All category filters return the same cached
-          list.
-        </p>
-      )}
+
+      <p className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded p-2">
+        Switch filters and come back: the green panel&apos;s &quot;Entry created at&quot; stays the same for a category you&apos;ve already visited (cache hit) and is new for
+        one you haven&apos;t (new entry). The red panel keeps one entry for every URL. Both panels use <code>use cache</code> whatever strategy is selected.
+      </p>
+
+      <form action={clearBrokenProductsCache}>
+        <button
+          type="submit"
+          className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer"
+        >
+          Clear broken cache (current filter gets cached)
+        </button>
+      </form>
     </div>
   );
 }
@@ -804,6 +841,8 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
   // ANTI-PATTERN for Edge Cases 3 and 8: publish the user to shared server state.
   // The broken cached functions read it instead of taking it as an argument.
   setCurrentUser(userId ? { userId, displayName, orgRole: orgRole ?? null } : null);
+  // Same anti-pattern for Edge Case 2: publish the URL's category filter to shared state.
+  setCurrentCategory(category);
 
   return (
     <div className="flex flex-col gap-6">
@@ -829,10 +868,10 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
 
       <ExperimentCard
         number={2}
-        title="Search params ignored by cached function"
+        title="Search param missing from the cache key"
         risk="staleness"
-        what="Category filter in URL should change results. Under use cache, the cached function never sees the param."
-        learning="Cache keys are derived from function arguments only. If a search param isn't passed as an argument to the cached function, changing the URL has no effect on what's returned."
+        what="The category filter in the URL changes, but the broken cached function reads it from shared server state instead of taking it as an argument - so the first category requested is returned for every URL."
+        learning="Cache keys come from a cached function's arguments (and any local variables it captures). Pass the search param in as an argument and each value gets its own cache entry. A value read any other way is not in the key, so the first request's filter is served for every URL. Every distinct value is a new entry, so unbounded params grow the cache (see Edge Case 10)."
       >
         <Suspense fallback={<div className="h-16 animate-pulse bg-gray-100 rounded" />}>
           <SearchParamsExperiment strategy={strategy} category={category} />

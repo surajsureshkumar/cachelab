@@ -30,3 +30,8 @@ export async function clearBrokenProfileCache() {
 export async function clearBrokenRoleCache() {
   updateTag("edge-role-broken");
 }
+
+// Reset button for Edge Case 2: the current URL's filter gets cached next.
+export async function clearBrokenProductsCache() {
+  updateTag("edge-bad-products");
+}
