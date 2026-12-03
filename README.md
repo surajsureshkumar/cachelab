@@ -66,11 +66,10 @@ Always test caching behavior against the production build. Dev mode disables mos
 ```
 prototype/
 ├── app/
-│   ├── (public)/
-│   │   ├── page.tsx                  # Home page
-│   │   ├── products/page.tsx         # Products with strategy switcher
-│   │   └── recommendation/page.tsx   # Strategy recommendation matrix
+│   ├── page.tsx                      # Home page
 │   ├── (protected)/
+│   │   ├── products/page.tsx         # Products with strategy switcher
+│   │   ├── recommendation/page.tsx   # Strategy recommendation matrix
 │   │   ├── dashboard/page.tsx        # Auth-gated, role-based content
 │   │   ├── admin/page.tsx            # Admin stats, metrics panel
 │   │   └── edge-cases/
@@ -107,8 +106,8 @@ prototype/
 | Route | Auth required | Purpose |
 |---|---|---|
 | `/` | No | Overview and nav links |
-| `/products` | No | Compare strategies on product and live data cards |
-| `/recommendation` | No | When to use each strategy matrix |
+| `/products` | Yes | Compare strategies on product and live data cards |
+| `/recommendation` | Yes | When to use each strategy matrix |
 | `/dashboard` | Yes | Role-based org content, strategy comparison |
 | `/admin` | Yes | Admin stats, full metrics panel |
 | `/edge-cases` | Yes | Nine experiments showing caching failure modes |
@@ -175,7 +174,7 @@ Found at `/admin`. Shows:
 
 ## Auth and protected routes
 
-`proxy.ts` (Next.js 16's renamed `middleware.ts`) uses Clerk's `clerkMiddleware` to protect `/dashboard`, `/admin`, and `/edge-cases`. Unauthenticated requests to these routes are redirected to sign in.
+`proxy.ts` (Next.js 16's renamed `middleware.ts`) uses Clerk's `clerkMiddleware` to protect `/products`, `/recommendation`, `/dashboard`, `/admin`, and `/edge-cases`. Unauthenticated requests to these routes are redirected to sign in.
 
 The Dashboard page reads `orgRole` from `auth()` and shows different content for `org:admin` vs regular members. The Admin page reads `orgId` and only shows org info when the user belongs to an organization.
 

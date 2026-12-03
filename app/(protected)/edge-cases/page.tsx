@@ -570,8 +570,8 @@ async function SignOutExperiment({
           highlight="good"
         />
         <ResultRow
-          label="/products (public) with use cache"
-          value="still accessible after sign-out - public data caches safely"
+          label="/products and /recommendation access"
+          value="blocked by middleware before cache is checked"
           highlight="good"
         />
       </div>

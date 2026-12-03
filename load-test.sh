@@ -5,12 +5,10 @@
 # Usage:
 #   ./load-test.sh <PATH> [CLERK_SESSION_TOKEN]
 #
-# Examples (public routes - no auth needed):
-#   ./load-test.sh /products?strategy=none
-#   ./load-test.sh /products?strategy=react-cache
-#   ./load-test.sh /products?strategy=use-cache
-#
-# Examples (protected routes - needs Clerk __session cookie):
+# Examples (all app routes are protected - needs Clerk __session cookie):
+#   ./load-test.sh /products?strategy=none "your_session_token_here"
+#   ./load-test.sh /products?strategy=react-cache "your_session_token_here"
+#   ./load-test.sh /products?strategy=use-cache "your_session_token_here"
 #   ./load-test.sh /dashboard "your_session_token_here"
 #   ./load-test.sh /admin "your_session_token_here"
 #
@@ -18,8 +16,8 @@
 #   Application > Cookies > localhost:3000 > __session > Value
 #
 # Env overrides:
-#   BASE_URL="http://localhost:3000" ./load-test.sh /products?strategy=use-cache
-#   DURATION=60 CONCURRENCY="1 3 5 10" ./load-test.sh /products?strategy=use-cache
+#   BASE_URL="http://localhost:3000" ./load-test.sh /products?strategy=use-cache "$TOKEN"
+#   DURATION=60 CONCURRENCY="1 3 5 10" ./load-test.sh /products?strategy=use-cache "$TOKEN"
 #
 set -euo pipefail
 
@@ -43,7 +41,7 @@ echo "======================================" | tee "$SUMMARY"
 echo "CacheLab Load Test" | tee -a "$SUMMARY"
 echo "URL:      ${BASE_URL}${PATH_TO_TEST}" | tee -a "$SUMMARY"
 echo "Duration: ${DURATION}s per concurrency level" | tee -a "$SUMMARY"
-echo "Auth:     $([ -n "$AUTH_VALUE" ] && echo "Clerk __session cookie" || echo "none (public route)")" | tee -a "$SUMMARY"
+echo "Auth:     $([ -n "$AUTH_VALUE" ] && echo "Clerk __session cookie" || echo "none (protected routes will redirect to sign-in)")" | tee -a "$SUMMARY"
 echo "======================================" | tee -a "$SUMMARY"
 echo "" | tee -a "$SUMMARY"
 
