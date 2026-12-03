@@ -231,7 +231,7 @@ async function AdminContent({
           <li>Use <strong>Set price - no revalidate ⚠</strong> to change the price.</li>
           <li>Open <a href="/products?strategy=use-cache" className="underline">/products?strategy=use-cache</a> - the OLD price is still shown (stale cache).</li>
           <li>Come back, use <strong>Set price + revalidate</strong> with the same value.</li>
-          <li>Refresh /products - the NEW price now appears (cache cleared by revalidateTag).</li>
+          <li>Refresh /products - the NEW price appears on the first refresh (cache entry expired by updateTag).</li>
         </ol>
       </div>
     </div>

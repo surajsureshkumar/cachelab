@@ -54,7 +54,7 @@ export default function HomePage() {
         </div>
 
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-6">
-          <h2 className="font-semibold text-gray-700 mb-3">What this prototype tests</h2>
+          <h2 className="font-semibold text-gray-700 mb-3">What this project tests</h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-500">
             {[
               "Repeat request performance per strategy",

@@ -1,6 +1,6 @@
 # CacheLab
 
-A Next.js 16 prototype for learning and comparing three caching strategies side by side. Built as an internal teaching tool to make abstract caching behavior visible and testable.
+A Next.js 16 project that compares three caching strategies side by side and makes abstract caching behavior visible and testable.
 
 ## What it tests
 
@@ -64,7 +64,7 @@ Always test caching behavior against the production build. Dev mode disables mos
 ## Project structure
 
 ```
-prototype/
+cachelab/
 ├── app/
 │   ├── page.tsx                      # Home page
 │   ├── (protected)/
@@ -180,7 +180,7 @@ The Dashboard page reads `orgRole` from `auth()` and shows different content for
 
 ---
 
-## Key rules this prototype validates
+## Key rules this project validates
 
 - `React cache()` deduplicates within a single request only. A second page load fetches fresh.
 - `"use cache"` persists across requests but bakes in all values at cache time, including feature flags, user roles, and auth tokens.

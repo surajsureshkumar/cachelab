@@ -117,7 +117,7 @@ export default function RecommendationPage() {
       <div>
         <h1 className="text-2xl font-bold text-indigo-600">Recommendation Matrix</h1>
         <p className="text-sm text-indigo-400 mt-1">
-          Findings from the CacheLab prototype - which strategy to use and when.
+          Findings from the CacheLab project - which strategy to use and when.
         </p>
       </div>
 

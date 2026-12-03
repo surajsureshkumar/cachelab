@@ -589,9 +589,9 @@ async function SignOutExperiment({
         </p>
         <p>
           <strong>To verify:</strong> Sign out, then manually navigate to{" "}
-          <code>/dashboard</code> or <code>/admin</code>. You will be redirected to sign-in.
-          Then navigate to <code>/products?strategy=use-cache</code> - it loads fine because
-          product data is public and safe to cache globally.
+          <code>/dashboard</code>, <code>/admin</code> or <code>/products</code>. You will be
+          redirected to sign-in. The cached product data is still warm on the server, but a
+          signed-out request never reaches it.
         </p>
       </div>
     </div>
