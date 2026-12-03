@@ -1,13 +1,14 @@
 import { Suspense } from "react";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { StrategyTabs } from "@/components/ui/StrategyTabs";
-import { PRODUCTS, getLiveRow } from "@/lib/db";
+import { PRODUCTS, getLiveRow, getOrCreateUserProfile } from "@/lib/db";
 import { getCounters } from "@/lib/fetch-counter";
 import { fetchProducts } from "@/lib/data";
 import { cookies, headers } from "next/headers";
 import { cacheLife, cacheTag } from "next/cache";
 import { getFeatureFlags } from "@/lib/feature-flags";
-import { toggleFlag, toggleFlagAndRevalidate } from "./actions";
+import { getCurrentUser, setCurrentUser } from "@/lib/current-user";
+import { toggleFlag, toggleFlagAndRevalidate, clearBrokenProfileCache, clearBrokenRoleCache } from "./actions";
 
 import * as NoCache from "@/lib/strategies/no-cache";
 import * as ReactCacheStrategy from "@/lib/strategies/react-cache";
@@ -190,17 +191,21 @@ async function SearchParamsExperiment({ strategy, category }: Readonly<{ strateg
 
 // ─── Edge Case 3: User data leak (no user boundary in cache key) ──────────────
 
-// BAD: caches without userId argument - first user's data is returned to everyone
+// BAD: reads the user from shared server state instead of taking userId as an
+// argument. The cache key has no user in it, so the first visitor's real profile
+// is cached and returned to everyone until the entry is cleared or expires.
 async function getBrokenCachedProfile() {
   "use cache";
   cacheLife("hours");
   cacheTag("edge-broken-profile");
-  // No userId param → cache key is the same for every user → first result wins
+  const user = getCurrentUser(); // NOT an argument → not part of the cache key
+  if (!user) return null;
+  const profile = getOrCreateUserProfile(user.userId, user.displayName);
   return {
-    displayName: "Alice Johnson",
-    plan: "enterprise" as const,
-    purchaseCount: 42,
-    note: "⚠ This is Alice's data - hardcoded into cache, served to ALL users",
+    userId: user.userId,
+    displayName: profile.displayName,
+    plan: profile.plan,
+    purchaseCount: profile.purchaseCount,
   };
 }
 
@@ -213,45 +218,71 @@ async function UserLeakExperiment({ userId, displayName, strategy }: Readonly<{ 
         ? await UseCache.getUserProfile(userId, displayName)
         : await NoCache.getUserProfile(userId, displayName);
 
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-        <p className="text-xs font-semibold text-red-700 mb-2">Broken - no user boundary</p>
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between">
-            <span className="text-red-400">Name</span>
-            <span className="text-red-700 font-medium">{broken.displayName}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-red-400">Plan</span>
-            <span className="text-red-700 font-medium">{broken.plan}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-red-400">Purchases</span>
-            <span className="text-red-700 font-medium">{broken.purchaseCount}</span>
-          </div>
-        </div>
-        <p className="text-xs text-red-500 mt-2">{broken.note}</p>
-      </div>
+  const isYours = broken?.userId === userId;
 
-      <div className="rounded-lg border border-green-200 bg-green-50 p-3">
-        <p className="text-xs font-semibold text-green-700 mb-2">Correct - userId in cache key</p>
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between">
-            <span className="text-green-500">Name</span>
-            <span className="text-green-700 font-medium">{correct.displayName}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-green-500">Plan</span>
-            <span className="text-green-700 font-medium">{correct.plan}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-green-500">Purchases</span>
-            <span className="text-green-700 font-medium">{correct.purchaseCount}</span>
-          </div>
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+          <p className="text-xs font-semibold text-red-700 mb-2">Broken - user read from shared state</p>
+          {broken ? (
+            <div className="space-y-1 text-xs">
+              <div className="flex justify-between">
+                <span className="text-red-400">Name</span>
+                <span className="text-red-700 font-medium">{broken.displayName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-red-400">Plan</span>
+                <span className="text-red-700 font-medium">{broken.plan}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-red-400">Purchases</span>
+                <span className="text-red-700 font-medium">{broken.purchaseCount}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-red-400">Cached for user</span>
+                <span className="font-mono text-red-700">{broken.userId.slice(0, 20)}...</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-red-400">Is this you?</span>
+                <span className={`font-medium ${isYours ? "text-green-600" : "text-red-700"}`}>
+                  {isYours ? "yes - you were the first visitor" : "no - another user's data leaked to you"}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-red-500">No user was set when this entry was cached.</p>
+          )}
+          <p className="text-xs text-red-500 mt-2">Whoever loads this first is cached here and shown to every other user.</p>
         </div>
-        <p className="text-xs text-green-500 mt-2">✓ Scoped to your userId - safe</p>
+
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+          <p className="text-xs font-semibold text-green-700 mb-2">Correct - userId in cache key</p>
+          <div className="space-y-1 text-xs">
+            <div className="flex justify-between">
+              <span className="text-green-500">Name</span>
+              <span className="text-green-700 font-medium">{correct.displayName}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-green-500">Plan</span>
+              <span className="text-green-700 font-medium">{correct.plan}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-green-500">Purchases</span>
+              <span className="text-green-700 font-medium">{correct.purchaseCount}</span>
+            </div>
+          </div>
+          <p className="text-xs text-green-500 mt-2">✓ Scoped to your userId - safe</p>
+        </div>
       </div>
+      <form action={clearBrokenProfileCache}>
+        <button
+          type="submit"
+          className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer"
+        >
+          Clear broken cache (next visitor gets cached)
+        </button>
+      </form>
     </div>
   );
 }
@@ -471,13 +502,19 @@ async function FeatureFlagsExperiment({ strategy }: Readonly<{ strategy: string 
 // ─── Edge Case 8: Role change - safe vs risky cache pattern ──────────────────
 // Shows the difference between checking roles inside vs outside the cache boundary.
 
+// BAD: reads the role from shared server state instead of taking it as an
+// argument. The cache key is identical for every role, so the first caller's
+// role (and the content gated on it) is served to everyone until the entry is
+// cleared or expires - even after that user's own role changes.
 async function getBrokenRoleContent() {
   "use cache";
   cacheLife("hours");
   cacheTag("edge-role-broken");
-  // No role param - cache key is identical for all roles.
-  // First caller's role is baked in forever.
-  return { role: "org:admin", content: "Admin-only content (Alice's role, cached for everyone)" };
+  const role = getCurrentUser()?.orgRole ?? "no org role"; // NOT an argument
+  return {
+    role,
+    content: role === "org:admin" ? "Admin-only content" : "Member content",
+  };
 }
 
 async function RoleExperiment({ orgRole }: Readonly<{ orgRole: string | null }>) {
@@ -505,7 +542,7 @@ async function RoleExperiment({ orgRole }: Readonly<{ orgRole: string | null }>)
               </span>
             </div>
           </div>
-          <p className="text-xs text-red-500 mt-2">{broken.content}</p>
+          <p className="text-xs text-red-500 mt-2">Showing: {broken.content}</p>
         </div>
 
         <div className="rounded-lg border border-green-200 bg-green-50 p-3">
@@ -532,6 +569,15 @@ async function RoleExperiment({ orgRole }: Readonly<{ orgRole: string | null }>)
         <strong>Safe pattern:</strong> Call <code>auth()</code> outside any cached function. Pass the resolved role as a parameter if the cached content needs to vary by role,
         or keep role-gated logic entirely outside the cache boundary.
       </p>
+
+      <form action={clearBrokenRoleCache}>
+        <button
+          type="submit"
+          className="rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-600 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-800 active:scale-95 transition-all cursor-pointer"
+        >
+          Clear risky cache (next visitor&apos;s role gets cached)
+        </button>
+      </form>
     </div>
   );
 }
@@ -714,7 +760,8 @@ async function SwitchUsersExperiment({ userId, displayName }: Readonly<{ userId:
             {
               step: 6,
               label: "Compare Edge Case 3 (Broken panel)",
-              detail: "The red Broken panel in experiment #3 always shows Alice's data - that is the anti-pattern. Your correct panel should show your own data, not Alice's.",
+              detail:
+                "The red Broken panel in experiment #3 still shows the first user's data, and 'Is this you?' says no - that is the leak. The green Correct panel shows your own data.",
               color: "border-amber-100 bg-amber-50",
               num: "bg-amber-200 text-amber-700",
             },
@@ -754,6 +801,10 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
   const clerkUser = await currentUser();
   const displayName = clerkUser?.firstName ?? clerkUser?.emailAddresses[0]?.emailAddress ?? "You";
 
+  // ANTI-PATTERN for Edge Cases 3 and 8: publish the user to shared server state.
+  // The broken cached functions read it instead of taking it as an argument.
+  setCurrentUser(userId ? { userId, displayName, orgRole: orgRole ?? null } : null);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
@@ -792,7 +843,7 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
         number={3}
         title="User-specific data cached without a user boundary"
         risk="data-leak"
-        what="A cached function that doesn't receive userId as an argument - same cache entry returned to all users."
+        what="A cached function reads the current user from shared server state instead of receiving userId as an argument - the first visitor's data is cached and returned to all users."
         learning="Never cache user-specific data without including userId in the function signature. Without it, the first user's data is permanently cached and served to everyone."
       >
         <Suspense fallback={<div className="h-16 animate-pulse bg-gray-100 rounded" />}>

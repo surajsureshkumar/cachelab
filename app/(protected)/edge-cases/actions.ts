@@ -20,3 +20,13 @@ export async function toggleFlagAndRevalidate(key: keyof FeatureFlags) {
   // page in the action response, so the cached panel picks up the new value.
   updateTag("feature-flags");
 }
+
+// Reset buttons for the broken experiments (Edge Cases 3 and 8): expire the
+// shared entry so the next visitor's data is the one that gets cached.
+export async function clearBrokenProfileCache() {
+  updateTag("edge-broken-profile");
+}
+
+export async function clearBrokenRoleCache() {
+  updateTag("edge-role-broken");
+}
