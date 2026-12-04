@@ -34,8 +34,8 @@ Every caching decision comes down to three questions:
 
 ## Tech stack
 
-- **Next.js 16** with Partial Pre-Rendering (PPR) and `cacheComponents: true`
-- **React 19** with `"use cache"` directive, `cacheLife()`, and `cacheTag()`
+- **Next.js 16** with Partial Pre-Rendering (PPR), `cacheComponents: true`, the `"use cache"` directive, and `cacheLife()` / `cacheTag()` from `next/cache`
+- **React 19** with `cache()` from `react` for request-level memoization
 - **Clerk v7** for auth, organizations, and role-based content
 - **Tailwind CSS v4**
 - **TypeScript**
