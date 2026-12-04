@@ -229,6 +229,8 @@ Shown on `/products`, the product detail page, `/dashboard` and `/admin`. Shows:
 
 `proxy.ts` (Next.js 16's renamed `middleware.ts`) uses Clerk's `clerkMiddleware` to protect `/products`, `/recommendation`, `/dashboard`, `/admin`, and `/edge-cases`. Unauthenticated requests to these routes are redirected to sign in.
 
+This demo relies on `proxy.ts` alone. In a real app, Proxy should not be the only check: the Next.js docs say it "should not be your only line of defense in protecting your data" and that security checks belong as close as possible to the data source. Server actions are also reachable by direct POST requests, not just through the UI. Also verify the session (and role, where it matters) in a data access layer and inside each server action, before calling any `"use cache"` function.
+
 The Dashboard page reads `orgRole` and `orgId` from `auth()`. It shows org info only when an organization is active, and different content for `org:admin` vs regular members.
 
 ---

@@ -620,7 +620,9 @@ async function RoleExperiment({ orgRole }: Readonly<{ orgRole: string | null }>)
 }
 
 // ─── Edge Case 9: Sign out and cached pages ───────────────────────────────────
-// Shows that middleware (proxy.ts) protects routes regardless of cache state.
+// Shows that middleware (proxy.ts) redirects signed-out users before any cached
+// content is served. Proxy is the first check, not the only one: the Next docs
+// (authentication.md, "Proxy") say security checks belong close to the data too.
 
 async function SignOutExperiment({ userId }: Readonly<{ userId: string | null }>) {
   return (
@@ -638,8 +640,15 @@ async function SignOutExperiment({ userId }: Readonly<{ userId: string | null }>
           in the Node.js runtime (the default for proxy.ts). If the token is missing or expired, the request is redirected to sign-in immediately.
         </p>
         <p>
-          <strong>Cache cannot bypass auth.</strong> Even if <code>/dashboard</code> has a warm cache entry, a signed-out user never reaches the cached content - the
-          middleware intercepts first.
+          <strong>A warm cache does not skip the proxy.</strong> Even if <code>/dashboard</code> has a warm cache entry, a signed-out user never reaches the cached content -
+          the middleware intercepts first.
+        </p>
+        <p>
+          <strong>Proxy should not be your only check.</strong> The Next.js docs say Proxy &quot;should not be your only line of defense in protecting your data&quot; and that
+          security checks belong as close as possible to the data source. This demo relies on <code>proxy.ts</code> alone, so a route left out of its matcher would have no
+          other guard, and the docs warn that server actions are reachable by direct POST requests, not just through the UI. In a real app, also verify the session (and role,
+          where it matters) in a data access layer and inside each server action. Do it <em>before</em> calling a <code>use cache</code> function, never inside one, and pass
+          the resulting <code>userId</code> in as an argument.
         </p>
         <p>
           <strong>To verify:</strong> Sign out, then manually navigate to <code>/dashboard</code>, <code>/admin</code> or <code>/products</code>. You will be redirected to
@@ -959,8 +968,8 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
         number={9}
         title="Sign out and revisit cached pages"
         risk="data-leak"
-        what="Verifies that middleware protects routes before the cache layer is ever reached - cache cannot bypass auth."
-        learning="proxy.ts (Next.js 16 middleware) runs on the server, in the Node.js runtime by default, before any rendering or cache lookup. A signed-out user is redirected before they can receive any cached content from protected routes."
+        what="Verifies that middleware redirects signed-out users before the cache layer is reached, so a warm cache does not skip the proxy."
+        learning="proxy.ts (Next.js 16 middleware) runs on the server, in the Node.js runtime by default, before any rendering or cache lookup, so a signed-out user is redirected before receiving cached content. But Proxy is the first line of defense, not the only one: per the Next.js docs, also check auth close to the data (a data access layer and each server action), outside any use cache function."
       >
         <Suspense fallback={<div className="h-24 animate-pulse bg-gray-100 rounded" />}>
           <SignOutExperiment userId={userId} />
