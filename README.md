@@ -4,11 +4,11 @@ A Next.js 16 project that compares three caching strategies side by side and mak
 
 ## What it tests
 
-| Strategy | Mechanism | Scope | When data refreshes |
-|---|---|---|---|
-| No Cache | Direct fetch on every render | Per request | Every render |
-| `React cache()` | Request-level memoization | Single request | Every new request |
-| `use cache` | Full response cache with tags | Cross-request | On `revalidateTag` or expiry |
+| Strategy        | Mechanism                     | Scope          | When data refreshes          |
+| --------------- | ----------------------------- | -------------- | ---------------------------- |
+| No Cache        | Direct fetch on every render  | Per request    | Every render                 |
+| `React cache()` | Request-level memoization     | Single request | Every new request            |
+| `use cache`     | Full response cache with tags | Cross-request  | On `revalidateTag` or expiry |
 
 ## Tech stack
 
@@ -103,14 +103,14 @@ cachelab/
 
 ## Pages
 
-| Route | Auth required | Purpose |
-|---|---|---|
-| `/` | No | Overview and nav links |
-| `/products` | Yes | Compare strategies on product and live data cards |
-| `/recommendation` | Yes | When to use each strategy matrix |
-| `/dashboard` | Yes | Role-based org content, strategy comparison |
-| `/admin` | Yes | Admin stats, full metrics panel |
-| `/edge-cases` | Yes | Nine experiments showing caching failure modes |
+| Route             | Auth required | Purpose                                           |
+| ----------------- | ------------- | ------------------------------------------------- |
+| `/`               | No            | Overview and nav links                            |
+| `/products`       | Yes           | Compare strategies on product and live data cards |
+| `/recommendation` | Yes           | When to use each strategy matrix                  |
+| `/dashboard`      | Yes           | Role-based org content, strategy comparison       |
+| `/admin`          | Yes           | Admin stats, full metrics panel                   |
+| `/edge-cases`     | Yes           | Nine experiments showing caching failure modes    |
 
 ---
 
@@ -118,13 +118,13 @@ cachelab/
 
 All data functions in `lib/data.ts` simulate a real database with artificial delays:
 
-| Function | Delay | Represents |
-|---|---|---|
-| `getProducts()` | 300ms | Product catalog query |
-| `getProductById(id)` | 150ms | Single product lookup |
-| `getLiveData(id)` | 200ms | Live inventory or pricing feed |
-| `getUserProfile(userId)` | 250ms | User record fetch |
-| `getAdminStats()` | 400ms | Aggregated analytics query |
+| Function                 | Delay | Represents                     |
+| ------------------------ | ----- | ------------------------------ |
+| `getProducts()`          | 300ms | Product catalog query          |
+| `getProductById(id)`     | 150ms | Single product lookup          |
+| `getLiveData(id)`        | 200ms | Live inventory or pricing feed |
+| `getUserProfile(userId)` | 250ms | User record fetch              |
+| `getAdminStats()`        | 400ms | Aggregated analytics query     |
 
 Every call to these functions also increments the fetch counter in `lib/fetch-counter.ts`. This is how the metrics panel distinguishes cache hits (call happened, no fetch) from misses (call triggered a fetch).
 
@@ -184,6 +184,7 @@ The Dashboard page reads `orgRole` from `auth()` and shows different content for
 
 - `React cache()` deduplicates within a single request only. A second page load fetches fresh.
 - `"use cache"` persists across requests but bakes in all values at cache time, including feature flags, user roles, and auth tokens.
+- With Next's default in-memory cache handler, a `"use cache"` entry is dropped once it is older than its `cacheLife` **revalidate** time, not its expire time. `"seconds"` keeps an entry for about 1s, `"minutes"` for about 60s and `"hours"` for about 1h.
 - `revalidateTag(tag, profile)` takes two arguments in Next.js 16. The one-argument form is removed.
 - PPR and `"use cache"` require `cacheComponents: true` in `next.config.ts`.
 - Protected server components must use the async page + Suspense child pattern when `cacheComponents` is enabled.
