@@ -189,7 +189,7 @@ Switch between No Cache, React cache(), and use cache using the tabs at the top.
 
 ### Cache History Modal
 
-Click the chart icon on any product card to open a modal showing the cumulative hit rate over that product's call history. Green dots are hits, red dots are misses. The line shows cumulative hit rate over time.
+Each product card has a **View history (n)** link under its calls / fetched / hit rate stats, where _n_ is the total number of calls. It opens a modal for that product's **live data calls only** (`getLiveData`: price and inventory). Calls for the product list itself are not included. The modal shows total calls, fetches and hits, a chart of the cumulative hit rate over the last 100 calls (green dots are hits, red dots are misses), and a table of the 20 most recent calls. The Metrics Panel's **Reset counters** button, or a server restart, clears the history.
 
 ### Edge Cases
 
