@@ -48,22 +48,43 @@ Every caching decision comes down to three questions:
 npm install
 ```
 
-### 2. Configure environment variables
+### 2. Get your Clerk keys
 
-Create `.env.local` in the project root:
+CacheLab uses [Clerk](https://clerk.com) for sign-in. You need your own free Clerk app and its two API keys.
+
+1. Go to [dashboard.clerk.com](https://dashboard.clerk.com) and sign up. The free plan is enough.
+2. Click **Create application**. Name it (for example `CacheLab`), pick at least one sign-in option (**Email** is enough; Google is optional), and click **Create application**.
+3. Clerk opens a quickstart. If it asks for a framework, choose **Next.js**. The keys are shown on that page.
+4. To find the keys again later: open your application in the Clerk Dashboard and go to the **API keys** page (under **Configure** in the sidebar).
+5. Copy both keys:
+   - **Publishable key**: starts with `pk_test_`
+   - **Secret key**: starts with `sk_test_` (click to reveal it first)
+
+`test` keys belong to Clerk's development instance, which is what you want for running CacheLab locally.
+
+### 3. Configure environment variables
+
+Create a file called `.env.local` in the project root (next to `package.json`) and paste in your keys, plus Clerk's page settings:
 
 ```env
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
+
+# Clerk redirect URLs
+NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
+NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
+NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/dashboard
+NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/dashboard
 ```
 
-Get these from the Clerk dashboard.
+- Keep the **secret key** private. `.env.local` is already git-ignored, so it won't be committed. Don't paste the key anywhere else. If it leaks, roll a new one on the **API keys** page.
+- Restart the server after changing `.env.local`; it is only read at startup.
 
-### 3. Enable Clerk Organizations
+### 4. Enable Clerk Organizations (optional)
 
-In your Clerk dashboard, go to **Organizations** and enable the feature. Create at least one organization and add your test account as a member. Assign yourself the `org:admin` role to see the admin-only content on the Dashboard page.
+Only needed for the org and role parts of the Dashboard and Edge Case 8. In your Clerk dashboard, go to **Organizations** and enable the feature. Create at least one organization and add your test account as a member. Assign yourself the `org:admin` role to see the admin-only content on the Dashboard page.
 
-### 4. Run the dev server
+### 5. Run the dev server
 
 ```bash
 npm run dev
@@ -71,7 +92,10 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### 5. Build for production
+- **Sign-in doesn't survive a restart.** Every time the server starts (dev or production), anyone signed in during an earlier run is signed out and sent to the sign-in page. `proxy.ts` handles this.
+- **The Turbopack dev cache is cleared when the dev server stops** (including after a crash), so each `npm run dev` starts clean. A stale cache can make the dev server crash with "JavaScript heap out of memory". To keep the cache for faster restarts, use `npm run dev:keep-cache`.
+
+### 6. Build for production
 
 Test caching behavior against the production build:
 
@@ -120,7 +144,9 @@ cachelab/
 │       ├── no-cache.ts               # Direct fetch wrappers
 │       ├── react-cache.ts            # React cache() memoized wrappers
 │       └── use-cache.ts              # "use cache" cached function wrappers
-├── proxy.ts                          # Auth middleware (Next.js 16 renamed middleware.ts)
+├── proxy.ts                          # Auth middleware (Next.js 16 renamed middleware.ts); signs out on restart
+├── scripts/
+│   └── dev.mjs                       # npm run dev: runs next dev, clears the Turbopack cache on stop
 └── README.md
 ```
 
