@@ -634,8 +634,8 @@ async function SignOutExperiment({ userId }: Readonly<{ userId: string | null }>
 
       <div className="rounded-lg border border-gray-100 bg-gray-50 p-3 text-xs text-gray-600 space-y-2">
         <p>
-          <strong>How it works:</strong> <code>proxy.ts</code> (Next.js 16 middleware) runs before any page rendering or cache lookup. Clerk validates the session token at the
-          edge. If the token is missing or expired, the request is redirected to sign-in immediately.
+          <strong>How it works:</strong> <code>proxy.ts</code> (Next.js 16 middleware) runs before any page rendering or cache lookup. Clerk validates the session token there,
+          in the Node.js runtime (the default for proxy.ts). If the token is missing or expired, the request is redirected to sign-in immediately.
         </p>
         <p>
           <strong>Cache cannot bypass auth.</strong> Even if <code>/dashboard</code> has a warm cache entry, a signed-out user never reaches the cached content - the
@@ -768,8 +768,9 @@ async function SwitchUsersExperiment({ userId, displayName }: Readonly<{ userId:
             },
             {
               step: 2,
-              label: "Go to Products and load with use cache strategy",
-              detail: "Navigate to /products?strategy=use-cache. Your user profile is fetched and cached under your userId.",
+              label: "Switch this page to the use cache strategy",
+              detail:
+                "Click the use cache tab above. Edge Case 3's green panel fetches your user profile and caches it under your userId. (Opening /dashboard?strategy=use-cache does the same.)",
               color: "border-gray-200 bg-white",
               num: "bg-gray-100 text-gray-600",
             },
@@ -959,7 +960,7 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
         title="Sign out and revisit cached pages"
         risk="data-leak"
         what="Verifies that middleware protects routes before the cache layer is ever reached - cache cannot bypass auth."
-        learning="proxy.ts (Next.js 16 middleware) runs at the edge before any rendering or cache lookup. A signed-out user is redirected before they can receive any cached content from protected routes."
+        learning="proxy.ts (Next.js 16 middleware) runs on the server, in the Node.js runtime by default, before any rendering or cache lookup. A signed-out user is redirected before they can receive any cached content from protected routes."
       >
         <Suspense fallback={<div className="h-24 animate-pulse bg-gray-100 rounded" />}>
           <SignOutExperiment userId={userId} />

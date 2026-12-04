@@ -7,14 +7,7 @@ import * as NoCache from "@/lib/strategies/no-cache";
 import * as ReactCache from "@/lib/strategies/react-cache";
 import * as UseCache from "@/lib/strategies/use-cache";
 import { PRODUCTS } from "@/lib/db";
-import {
-  getProductFetchCount,
-  getProductCallLog,
-  getTotals,
-  recordRequest,
-  getRequestHistory,
-  type RequestRecord,
-} from "@/lib/fetch-counter";
+import { getProductFetchCount, getProductCallLog, getTotals, recordRequest, getRequestHistory, type RequestRecord } from "@/lib/fetch-counter";
 
 type SearchParams = Promise<{ strategy?: string }>;
 
@@ -36,9 +29,7 @@ function LoadTimeHistory({ history }: Readonly<{ history: readonly RequestRecord
     <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
       <div className="border-b border-gray-100 px-4 py-3">
         <h2 className="text-sm font-semibold text-gray-700">Initial vs Repeat Navigation</h2>
-        <p className="text-xs text-gray-400 mt-0.5">
-          Each row is one page load. Compare first visit (cold cache) vs subsequent visits.
-        </p>
+        <p className="text-xs text-gray-400 mt-0.5">Each row is one page load. Compare first visit (cold cache) vs subsequent visits.</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
@@ -60,18 +51,8 @@ function LoadTimeHistory({ history }: Readonly<{ history: readonly RequestRecord
               const hitRate = r.calls > 0 ? Math.round((hits / r.calls) * 100) : 0;
               const isCold = hitRate === 0;
               const isFirst = i === 0;
-              const loadLabel = isFirst
-                ? "first load"
-                : isCold
-                  ? "repeat (cold)"
-                  : hits === r.calls
-                    ? "repeat (full hit)"
-                    : "repeat (partial)";
-              const loadColor = isCold
-                ? "text-red-600"
-                : hits === r.calls
-                  ? "text-green-600"
-                  : "text-amber-600";
+              const loadLabel = isFirst ? "first load" : isCold ? "repeat (cold)" : hits === r.calls ? "repeat (full hit)" : "repeat (partial)";
+              const loadColor = isCold ? "text-red-600" : hits === r.calls ? "text-green-600" : "text-amber-600";
               return (
                 <tr key={`${r.ts}-${i}`} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-2 font-mono text-gray-300">{i + 1}</td>
@@ -93,39 +74,39 @@ function LoadTimeHistory({ history }: Readonly<{ history: readonly RequestRecord
         </table>
       </div>
       <div className="px-4 py-2.5 bg-gray-50 border-t border-gray-100">
-        <p className="text-xs text-gray-400">
-          Showing history for the current strategy only. Reset counters to clear and start fresh.
-        </p>
+        <p className="text-xs text-gray-400">Showing history for the current strategy only. Reset counters to clear and start fresh.</p>
       </div>
     </div>
   );
 }
 
+function strategyModule(strategy: string) {
+  if (strategy === "react-cache") return ReactCache;
+  if (strategy === "use-cache") return UseCache;
+  return NoCache;
+}
+
 async function fetchForStrategy(strategy: string) {
   const start = Date.now();
-  let products, live;
-  if (strategy === "react-cache") {
-    products = await ReactCache.getProducts();
-    live = await Promise.all(PRODUCTS.map((p) => ReactCache.getLiveData(p.id)));
-  } else if (strategy === "use-cache") {
-    products = await UseCache.getProducts();
-    live = await Promise.all(PRODUCTS.map((p) => UseCache.getLiveData(p.id)));
-  } else {
-    products = await NoCache.getProducts();
-    live = await Promise.all(PRODUCTS.map((p) => NoCache.getLiveData(p.id)));
-  }
+  const S = strategyModule(strategy);
+  // getProducts() is called twice in the same request on purpose: once for the
+  // product grid and once for the catalog summary in the header - two parts of
+  // the page that need the same data. No Cache fetches twice, React cache()
+  // fetches once and serves the second call as a hit, use cache serves both
+  // from the persistent cache once it is warm.
+  const [products, catalog] = await Promise.all([S.getProducts(), S.getProducts()]);
+  const live = await Promise.all(PRODUCTS.map((p) => S.getLiveData(p.id)));
   const end = Date.now();
-  return { products, live, renderMs: end - start, ts: end };
+  return { products, catalog, live, renderMs: end - start, ts: end };
 }
 
 // All async work inside Suspense - required with cacheComponents: true.
-async function ProductsContent({
-  searchParams,
-}: Readonly<{ searchParams: SearchParams }>) {
+async function ProductsContent({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   const { strategy = "none" } = await searchParams;
 
   const before = getTotals();
-  const { products, live, renderMs, ts } = await fetchForStrategy(strategy);
+  const { products, catalog, live, renderMs, ts } = await fetchForStrategy(strategy);
+  const categoryCount = new Set(catalog.map((p) => p.category)).size;
   const after = getTotals();
 
   recordRequest({
@@ -138,17 +119,16 @@ async function ProductsContent({
 
   const history = getRequestHistory().filter((r) => r.strategy === strategy);
 
-  const liveById = Object.fromEntries(
-    live.filter(Boolean).map((l) => [l!.id, l!]),
-  );
+  const liveById = Object.fromEntries(live.filter(Boolean).map((l) => [l!.id, l!]));
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-indigo-600">Products</h1>
-          <p className="text-sm text-indigo-400 mt-1">
-            Prices and inventory update every ~10s. Watch how staleness differs per strategy.
+          <p className="text-sm text-indigo-400 mt-1">Prices and inventory update every ~10s. Watch how staleness differs per strategy.</p>
+          <p className="text-xs text-gray-400 mt-1">
+            Catalog: {catalog.length} products in {categoryCount} categories (a second getProducts() call in this request - see the Products tile below)
           </p>
         </div>
         <StrategyTabs currentStrategy={strategy} />
@@ -174,9 +154,7 @@ async function ProductsContent({
   );
 }
 
-export default function ProductsPage({
-  searchParams,
-}: Readonly<{ searchParams: SearchParams }>) {
+export default function ProductsPage({ searchParams }: Readonly<{ searchParams: SearchParams }>) {
   return (
     <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-gray-100" />}>
       <ProductsContent searchParams={searchParams} />

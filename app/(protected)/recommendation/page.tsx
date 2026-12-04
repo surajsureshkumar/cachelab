@@ -55,13 +55,13 @@ const MATRIX: MatrixRow[] = [
     criteria: "Works with auth() / cookies()",
     noCache: { value: "Yes", tone: "good" },
     reactCache: { value: "Yes", tone: "good" },
-    useCache: { value: "No - throws at runtime", tone: "bad" },
+    useCache: { value: "Not inside it (throws) - read outside, pass values in as arguments", tone: "warn" },
   },
   {
     criteria: "Invalidation control",
     noCache: { value: "N/A - always fresh", tone: "neutral" },
     reactCache: { value: "N/A - request-scoped", tone: "neutral" },
-    useCache: { value: "Explicit via revalidateTag", tone: "warn" },
+    useCache: { value: "Explicit via updateTag (server actions) or revalidateTag", tone: "warn" },
   },
   {
     criteria: "Migration risk from old Next.js",
@@ -104,11 +104,7 @@ const RULES: RuleCard[] = [
 ];
 
 function ToneCell({ value, tone }: Readonly<{ value: string; tone: string }>) {
-  return (
-    <td className={`px-4 py-3 text-sm ${TONE_CLASSES[tone] ?? TONE_CLASSES.neutral}`}>
-      {value}
-    </td>
-  );
+  return <td className={`px-4 py-3 text-sm ${TONE_CLASSES[tone] ?? TONE_CLASSES.neutral}`}>{value}</td>;
 }
 
 export default function RecommendationPage() {
@@ -116,9 +112,7 @@ export default function RecommendationPage() {
     <div className="flex flex-col gap-8">
       <div>
         <h1 className="text-2xl font-bold text-indigo-600">Recommendation Matrix</h1>
-        <p className="text-sm text-indigo-400 mt-1">
-          Findings from the CacheLab project - which strategy to use and when.
-        </p>
+        <p className="text-sm text-indigo-400 mt-1">Findings from the CacheLab project - which strategy to use and when.</p>
       </div>
 
       {/* Strategy summary cards */}
@@ -127,24 +121,21 @@ export default function RecommendationPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-red-500 mb-1">No Cache</p>
           <p className="font-bold text-gray-800 mb-2">Use when correctness &gt; speed</p>
           <p className="text-sm text-gray-600">
-            Highly dynamic, user-specific, or security-sensitive data. Auth flows, checkout,
-            real-time inventory. Zero config, zero risk of stale data.
+            Highly dynamic, user-specific, or security-sensitive data. Auth flows, checkout, real-time inventory. Zero config, zero risk of stale data.
           </p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-blue-500 mb-1">React cache()</p>
           <p className="font-bold text-gray-800 mb-2">Use to dedup within a render</p>
           <p className="text-sm text-gray-600">
-            Shared data functions called by multiple sibling server components on the same page.
-            Eliminates redundant fetches with no cross-request risk.
+            Shared data functions called by multiple sibling server components on the same page. Eliminates redundant fetches with no cross-request risk.
           </p>
         </div>
         <div className="rounded-xl border border-green-200 bg-green-50 p-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-green-500 mb-1">use cache</p>
           <p className="font-bold text-gray-800 mb-2">Use for stable shared data</p>
           <p className="text-sm text-gray-600">
-            Product catalogs, CMS content, config that rarely changes. Requires explicit
-            cacheLife + cacheTag + revalidateTag discipline. Document before you ship.
+            Product catalogs, CMS content, config that rarely changes. Requires explicit cacheLife + cacheTag + updateTag/revalidateTag discipline. Document before you ship.
           </p>
         </div>
       </div>
@@ -194,10 +185,17 @@ export default function RecommendationPage() {
         <h2 className="font-semibold text-amber-800 mb-3">What broke or became risky</h2>
         <ul className="space-y-1.5 text-sm text-amber-800 list-disc list-inside">
           <li>User-specific content cached without a user boundary - demonstrated in Edge Cases.</li>
-          <li>Mutations need explicit revalidateTag calls - missed invalidation = stale UI forever.</li>
+          <li>Mutations need explicit updateTag (or revalidateTag) calls - a missed invalidation means stale UI until the cache entry expires.</li>
           <li>Developers can confuse request-level cache (React cache) with persistent cache (use cache).</li>
-          <li>Existing <code className="font-mono text-xs bg-amber-100 px-1 rounded">revalidate</code>, <code className="font-mono text-xs bg-amber-100 px-1 rounded">dynamic</code>, and <code className="font-mono text-xs bg-amber-100 px-1 rounded">fetchCache</code> route configs are replaced by use cache primitives.</li>
-          <li>Calling <code className="font-mono text-xs bg-amber-100 px-1 rounded">cookies()</code> or <code className="font-mono text-xs bg-amber-100 px-1 rounded">headers()</code> inside a use cache function throws at runtime.</li>
+          <li>
+            Existing <code className="font-mono text-xs bg-amber-100 px-1 rounded">revalidate</code>,{" "}
+            <code className="font-mono text-xs bg-amber-100 px-1 rounded">dynamic</code>, and <code className="font-mono text-xs bg-amber-100 px-1 rounded">fetchCache</code>{" "}
+            route configs are replaced by use cache primitives.
+          </li>
+          <li>
+            Calling <code className="font-mono text-xs bg-amber-100 px-1 rounded">cookies()</code> or{" "}
+            <code className="font-mono text-xs bg-amber-100 px-1 rounded">headers()</code> inside a use cache function throws at runtime.
+          </li>
         </ul>
       </div>
     </div>
