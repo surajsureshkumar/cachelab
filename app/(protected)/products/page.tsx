@@ -7,7 +7,7 @@ import * as NoCache from "@/lib/strategies/no-cache";
 import * as ReactCache from "@/lib/strategies/react-cache";
 import * as UseCache from "@/lib/strategies/use-cache";
 import { PRODUCTS } from "@/lib/db";
-import { getProductFetchCount, getProductCallLog, getTotals, recordRequest, getRequestHistory, type RequestRecord } from "@/lib/fetch-counter";
+import { getProductFetchCount, getProductCallCount, getProductCallLog, getTotals, recordRequest, getRequestHistory, type RequestRecord } from "@/lib/fetch-counter";
 
 type SearchParams = Promise<{ strategy?: string }>;
 
@@ -144,7 +144,7 @@ async function ProductsContent({ searchParams }: Readonly<{ searchParams: Search
             key={product.id}
             product={product}
             live={liveById[product.id] ?? null}
-            calls={getProductCallLog(product.id).length}
+            calls={getProductCallCount(product.id)}
             fetches={getProductFetchCount(product.id)}
             log={getProductCallLog(product.id)}
           />

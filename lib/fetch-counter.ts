@@ -51,6 +51,10 @@ export function getProductFetchCount(productId: string): number {
 }
 
 // ─── Per-product call log (for history modal) ─────────────────────────────────
+// The log keeps only the last MAX_LOG entries (for the chart and table).
+// productCallCounts is the uncapped total, so it stays comparable with
+// productFetchCounts. Never use log.length as the call count: once the log is
+// capped, calls would fall behind fetches and hits would go negative.
 
 export type ProductCallEntry = {
   ts: number;
@@ -58,9 +62,11 @@ export type ProductCallEntry = {
 };
 
 const productCallLog = new Map<string, ProductCallEntry[]>();
+const productCallCounts = new Map<string, number>();
 const MAX_LOG = 100;
 
 export function logProductCall(productId: string, hit: boolean) {
+  productCallCounts.set(productId, (productCallCounts.get(productId) ?? 0) + 1);
   const log = productCallLog.get(productId) ?? [];
   log.push({ ts: Date.now(), hit });
   if (log.length > MAX_LOG) log.shift();
@@ -69,6 +75,10 @@ export function logProductCall(productId: string, hit: boolean) {
 
 export function getProductCallLog(productId: string): readonly ProductCallEntry[] {
   return productCallLog.get(productId) ?? [];
+}
+
+export function getProductCallCount(productId: string): number {
+  return productCallCounts.get(productId) ?? 0;
 }
 
 export function getCounters() {
@@ -115,5 +125,6 @@ export function resetCounters() {
   });
   productFetchCounts.clear();
   productCallLog.clear();
+  productCallCounts.clear();
   requestHistory.length = 0;
 }

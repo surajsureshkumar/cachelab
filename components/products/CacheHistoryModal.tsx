@@ -12,7 +12,9 @@ type Props = {
   fetches: number;
 };
 
-function HitRateChart({ log }: Readonly<{ log: readonly LogEntry[] }>) {
+// `log` holds only the most recent calls (capped server-side); `calls` is the
+// uncapped total. The chart and table cover the log window only.
+function HitRateChart({ log, calls }: Readonly<{ log: readonly LogEntry[]; calls: number }>) {
   if (log.length === 0) {
     return (
       <div className="flex items-center justify-center h-24 rounded-lg bg-gray-50 border border-gray-100 text-xs text-gray-400">
@@ -50,7 +52,9 @@ function HitRateChart({ log }: Readonly<{ log: readonly LogEntry[] }>) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-xs text-gray-500">
-        <span>Cumulative hit rate over time</span>
+        <span>
+          Cumulative hit rate over time{calls > log.length ? ` (last ${log.length} calls)` : ""}
+        </span>
         <span className={`font-semibold ${lastRate >= 0.5 ? "text-green-600" : "text-red-600"}`}>
           {Math.round(lastRate * 100)}% current
         </span>
@@ -102,13 +106,15 @@ function HitRateChart({ log }: Readonly<{ log: readonly LogEntry[] }>) {
         <span className="flex items-center gap-1">
           <span className="inline-block w-2.5 h-2.5 rounded-full bg-red-600" /> miss
         </span>
-        <span className="ml-auto">{log.length} total calls logged</span>
+        <span className="ml-auto">
+          {calls > log.length ? `last ${log.length} of ${calls} calls` : `${log.length} total calls logged`}
+        </span>
       </div>
     </div>
   );
 }
 
-function LogTable({ log }: Readonly<{ log: readonly LogEntry[] }>) {
+function LogTable({ log, calls }: Readonly<{ log: readonly LogEntry[]; calls: number }>) {
   const recent = [...log].reverse().slice(0, 20);
   if (recent.length === 0) return null;
 
@@ -125,7 +131,7 @@ function LogTable({ log }: Readonly<{ log: readonly LogEntry[] }>) {
         <tbody className="divide-y divide-gray-50">
           {recent.map((entry, i) => (
             <tr key={i} className="bg-white">
-              <td className="px-3 py-1.5 text-gray-400">{log.length - i}</td>
+              <td className="px-3 py-1.5 text-gray-400">{calls - i}</td>
               <td className="px-3 py-1.5 text-gray-500 font-mono">
                 {new Date(entry.ts).toLocaleTimeString()}
               </td>
@@ -146,7 +152,7 @@ function LogTable({ log }: Readonly<{ log: readonly LogEntry[] }>) {
       </table>
       {log.length > 20 && (
         <p className="px-3 py-2 text-xs text-gray-400 bg-gray-50 border-t border-gray-100">
-          Showing last 20 of {log.length} entries
+          Showing last 20 of {calls} calls
         </p>
       )}
     </div>
@@ -164,7 +170,7 @@ export function CacheHistoryModal({ productName, log, calls, fetches }: Readonly
         onClick={() => setOpen(true)}
         className="text-xs text-indigo-500 hover:text-indigo-700 underline underline-offset-2 transition-colors"
       >
-        View history ({log.length})
+        View history ({calls})
       </button>
 
       {open && (
@@ -210,14 +216,14 @@ export function CacheHistoryModal({ productName, log, calls, fetches }: Readonly
               </div>
 
               {/* Chart */}
-              <HitRateChart log={log} />
+              <HitRateChart log={log} calls={calls} />
 
               {/* Log table */}
               <div>
                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
                   Call Log (most recent first)
                 </p>
-                <LogTable log={log} />
+                <LogTable log={log} calls={calls} />
               </div>
             </div>
           </div>
