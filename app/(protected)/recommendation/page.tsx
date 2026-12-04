@@ -87,7 +87,7 @@ const RULES: RuleCard[] = [
   },
   {
     title: "Prefer React cache() for sibling deduplication",
-    body: "When multiple server components on the same page call the same data function, wrap it with cache(). It's zero-risk: scoped to the request, resets automatically.",
+    body: "When multiple server components on the same page call the same data function, wrap it with cache(). It's low risk: scoped to one request and reset automatically. Two catches: it only dedupes calls with identical arguments (objects match by identity, not contents, so pass IDs or other primitives), and if the same request changes the data and then reads it again, it returns the old remembered value.",
   },
   {
     title: "Use cache only when lifetime and invalidation are documented",
