@@ -669,14 +669,18 @@ const SIMULATED_PRODUCTS = 50;
 async function getCachedUserProduct(userId: string, productId: string) {
   "use cache";
   cacheLife("hours");
-  cacheTag(`user-product-${userId}-${productId}`);
+  // cacheTag takes several tags. Tagging along both dimensions lets you clear
+  // one product for every user, or one user's entries, without a tag per entry.
+  cacheTag(`user-product:user-${userId}`, `user-product:product-${productId}`);
   // Simulates a per-user per-product recommendation score or preference
   return { userId, productId, score: Math.random() };
 }
 
 async function CacheLimitsExperiment({ userId }: Readonly<{ userId: string | null }>) {
   const uniqueKeys = SIMULATED_USERS * SIMULATED_PRODUCTS;
-  const entryBytes = 200; // rough estimate per cache entry (metadata + small payload)
+  // Rough estimate per entry: the serialized return value plus the cache key,
+  // tags and bookkeeping each entry carries in server memory.
+  const entryBytes = 1024;
   const totalMb = Math.round((uniqueKeys * entryBytes) / (1024 * 1024));
 
   // Actually cache a few entries to show the pattern is real
@@ -701,16 +705,26 @@ async function CacheLimitsExperiment({ userId }: Readonly<{ userId: string | nul
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2 text-xs text-amber-800">
         <p>
-          <strong>Memory estimate:</strong> {uniqueKeys.toLocaleString()} entries x ~{entryBytes}B each = ~{totalMb}MB just for this one cached function. Add more
-          user-specific functions and it multiplies.
+          <strong>Memory estimate:</strong> {uniqueKeys.toLocaleString()} entries x ~1 KB each = ~{totalMb}MB just for this one cached function. That is a rough figure: each
+          entry holds the serialized return value plus its cache key, tags and bookkeeping, and bigger return values scale it up fast. Add more user-specific functions and it
+          multiplies.
         </p>
         <p>
-          <strong>Eviction risk:</strong> When the cache store is full, the runtime evicts older entries. A cold-start or cache pressure event causes all{" "}
-          {uniqueKeys.toLocaleString()} entries to rebuild simultaneously, creating a thundering herd.
+          <strong>Eviction risk:</strong> Next&apos;s default handler keeps entries in an in-memory LRU capped at 50 MB (<code>cacheMaxMemorySize</code>, counting serialized
+          values). Once full, it drops the least recently used entries one at a time to make room. So a key explosion does not grow memory forever: it pushes other entries
+          out, including shared ones like product data, and hit rates fall for everyone. Evicted entries are rebuilt one by one, only when someone asks for them again - not
+          all at once.
         </p>
         <p>
-          <strong>Invalidation cost:</strong> Revalidating user-product data requires one <code>revalidateTag</code> call per entry, or a global tag that wipes all{" "}
-          {uniqueKeys.toLocaleString()} entries at once.
+          <strong>Thundering herd</strong> is a different problem: many requests missing the <em>same</em> key at the same moment, such as a popular shared entry right after
+          it expires. Per-user keys rarely cause one, since each key has a single user. Within one server, the default handler also makes a request wait for a fill of the same
+          key that is already in progress.
+        </p>
+        <p>
+          <strong>Invalidation:</strong> <code>cacheTag</code> accepts several tags, so tag each entry along both dimensions. This demo tags by user and by product:
+          revalidating a product tag clears that product for all {SIMULATED_USERS.toLocaleString()} users, and revalidating a user tag clears that user&apos;s{" "}
+          {SIMULATED_PRODUCTS} entries. No per-entry calls or global wipe needed. The catch: a product-wide clear makes {SIMULATED_USERS.toLocaleString()} users miss on their
+          next visit.
         </p>
       </div>
 
@@ -721,7 +735,7 @@ async function CacheLimitsExperiment({ userId }: Readonly<{ userId: string | nul
             {demoEntries.map((e) => (
               <div key={e.productId} className="flex items-center justify-between rounded border border-gray-100 bg-white px-3 py-2 text-xs">
                 <span className="font-mono text-gray-400">
-                  user-product-{e.userId.slice(0, 8)}...-{e.productId}
+                  {e.userId.slice(0, 8)}... x {e.productId}
                 </span>
                 <span className="text-gray-600">score: {e.score.toFixed(4)}</span>
                 <span className="rounded bg-green-50 border border-green-100 px-1.5 py-0.5 text-green-600">cached</span>
@@ -980,7 +994,7 @@ async function EdgeCasesContent({ searchParams }: Readonly<{ searchParams: Searc
         number={10}
         title="Cache key explosion - too much cache"
         risk="staleness"
-        what="Caching per-user per-product creates N_users x N_products unique cache entries. At scale this causes memory pressure, thundering herds on eviction, and expensive invalidation."
+        what="Caching per-user per-product creates N_users x N_products unique cache entries. At scale they fill the cache and push out other entries, including shared ones, and clearing them needs tags along both dimensions."
         learning="Cache size grows multiplicatively when you add user dimensions to cache keys. Only cache what is genuinely shared or stable. User-specific computed values usually belong in a database, not the Next.js cache."
       >
         <Suspense fallback={<div className="h-24 animate-pulse bg-gray-100 rounded" />}>
