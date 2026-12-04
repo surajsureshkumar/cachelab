@@ -12,7 +12,7 @@ const MATRIX: MatrixRow[] = [
   {
     criteria: "Repeat request performance",
     noCache: { value: "Low - full fetch every time", tone: "bad" },
-    reactCache: { value: "Medium - deduped within request", tone: "warn" },
+    reactCache: { value: "Low - same as No Cache (only dedupes within one request)", tone: "bad" },
     useCache: { value: "High - served from cache", tone: "good" },
   },
   {

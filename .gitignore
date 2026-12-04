@@ -44,3 +44,6 @@ next-env.d.ts
 requirements.txt
 AGENTS.md
 CLAUDE.md
+
+# local knowledge notes (not committed)
+KNOWLEDGE.md
