@@ -26,11 +26,11 @@ Every caching decision comes down to three questions:
 
 ## What it tests
 
-| Strategy        | Mechanism                     | Scope          | When data refreshes                      |
-| --------------- | ----------------------------- | -------------- | ---------------------------------------- |
-| No Cache        | Direct fetch on every render  | Per request    | Every render                             |
-| `React cache()` | Request-level memoization     | Single request | Every new request                        |
-| `use cache`     | Full response cache with tags | Cross-request  | On `updateTag`/`revalidateTag` or expiry |
+| Strategy        | Mechanism                                           | Scope          | When data refreshes                      |
+| --------------- | --------------------------------------------------- | -------------- | ---------------------------------------- |
+| No Cache        | Direct fetch on every render                        | Per request    | Every render                             |
+| `React cache()` | Request-level memoization                           | Single request | Every new request                        |
+| `use cache`     | Server cache of data function return values, tagged | Cross-request  | On `updateTag`/`revalidateTag` or expiry |
 
 ## Tech stack
 
