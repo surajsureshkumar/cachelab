@@ -1,12 +1,12 @@
 # CacheLab
 
-A Next.js 16 project that compares three caching strategies side by side and makes abstract caching behavior visible and testable.
+A Next.js 16 project that compares three caching strategies side by side and makes abstract caching behavior visible and testable. Some knowledge of caching is required.
 
-## Caching in one minute
+## Caching basics
 
 Caching means keeping the result of slow work, such as a database query or an API call, so the next time you need it you can reuse it instead of doing the work again. Pages get faster and your backend does less work. The cost is freshness: a cached result is a copy, so if the real data changes, the copy is out of date ("stale") until it is refreshed or thrown away.
 
-Every caching decision comes down to three questions:
+How to use caching comes down to three questions:
 
 - **What is the key?** The inputs that decide which cached copy you get. If two users or two filters produce the same key, they get the same copy.
 - **How long does it live?** How long a copy can be reused before it is refreshed.
